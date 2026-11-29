@@ -1,0 +1,182 @@
+# BFS9000 inalámbrico: diario de diseño del controlador BLE
+
+> 🇬🇧 **Prefer to read this in English?** → [BLE-DESIGN-LOG.md](BLE-DESIGN-LOG.md)
+
+Este documento recoge el proceso para convertir el BFS9000 en un teclado inalámbrico (Bluetooth, firmware ZMK): las
+opciones que se han estudiado, las que se han descartado y por qué, y el estado actual. Se irá ampliando a medida que
+avance el proyecto.
+
+**Estado (29/11/2026):** diseño `BFS-ProMicro-BLE` v0.1 terminado y presupuestado. Todavía no se ha pedido ni fabricado
+ninguna placa. El firmware ZMK está por hacer.
+
+## 1) Objetivo y restricciones
+
+- Pasar el BFS9000 a Bluetooth **sin rediseñar la PCB del teclado**: una placa propia que encaje en el hueco del
+  controlador (huella Raspberry Pi Pico 2×20, hoy ocupada por una YD-RP2040).
+- Firmware **ZMK** (QMK no tiene Bluetooth). Las dos mitades se comunican por Bluetooth, sin cable TRRS.
+- Consumo en reposo bajo (batería LiPo) y piezas fáciles de conseguir.
+
+**Punto de partida (PCB del BFS9000 rev 0.4):**
+- Matriz 6 × 11 COL2ROW con diodos, encoder EC11 y trackpad Azoteq TPS65 opcional por I2C (conector de 4 pines, sin
+  RDY), además de 62 LED SK6803 MINI-E por mitad alimentados desde VSYS sin interruptor.
+- El hueco usa 25 GPIO. Con ZMK y split por Bluetooth sobran TX/RX (split por cable) y el pin de mano, así que hacen
+  falta **22**: 11 columnas, 6 filas, 2 encoder, 2 I2C y 1 de datos de LED.
+- VBUS (pin 40) llega a VSYS a través de un diodo de la placa base. Por eso las portadoras lo dejan sin conectar:
+  si no, el USB alimentaría los LED saltándose el interruptor.
+- Bajo el hueco del controlador hay cobre por las dos caras. La antena del módulo siempre queda sobre cobre de la
+  placa base, así que habrá que medir el alcance.
+
+## 2) Búsqueda de placas existentes (27–28/11/2026)
+
+No existe ninguna placa nRF52840 comercial pin a pin con la Pico:
+- **Pico W / Pico 2 W:** encajan pin a pin, pero ZMK no tiene Bluetooth para su chip de radio.
+- **nice!nano y clones (formato Pro Micro):** ~21 GPIO; les falta al menos uno para el teclado sin ampliar pines.
+- **Otras placas:** algún proyecto de nRF52840 en formato Pico está sin terminar, y alguna placa comercial de tamaño
+  similar tiene otro pinout.
+
+De ahí salen las cuatro vías que se describen abajo, en orden cronológico.
+
+## 3) Vía A: clon de la Pico con nRF52840 propio (`BFS-Pico-BLE`), descartada
+
+Placa propia del tamaño de la YD-RP2040 que sirviera para cualquier teclado con zócalo Pico.
+- **Módulo:** Raytac MDBT50Q-1MV2 (nRF52840, 48 GPIO, certificado).
+- **Alimentación:**
+  - cargador TI BQ25185 con ruta de alimentación;
+  - regulador de 3,3 V de bajo consumo;
+  - interruptor de carga con límite de corriente para VSYS;
+  - medida de batería con divisor conmutado.
+- **Otros:** USB-C con protección ESD, LED RGB en la placa y bootloader UF2.
+- **Placa:** 4 capas, 22,86 × 53,34 mm.
+
+Se hicieron el esquemático (v1 → v1.3, varias rondas de revisión técnica), las huellas, la colocación y el rutado
+completo.
+
+**Por qué se descartó:** presupuesto de JLCPCB (28/11/2026) de **~290 $ por 5 placas montadas**, unos 58 $ por
+placa: módulo, 4 capas, vías de 0,2 mm y muchas piezas. Demasiado para el objetivo.
+
+**Lo que se aprendió y se mantuvo:**
+- No conectar VBUS en el hueco.
+- Cortar la alimentación de los LED de las teclas con un interruptor de carga.
+- Los pines del nRF52840 que solo admiten señales lentas (Nordic: "low frequency only").
+- Preparar ZMK para usar P0.09/P0.10 (NFC) como GPIO.
+
+## 4) Vía B: portadora para un clon del Arduino Nano 33 BLE (`BFS-Nano-BLE`), descartada
+
+Portadora pasiva de 2 capas para un clon del Nano 33 BLE con cargador:
+- 22 GPIO en agujeros normales, justo los necesarios.
+- PCB: 4,10 $ las 5 placas, más ~23 $ de envío.
+
+**Por qué se descartó:**
+1. No se encontraba a la venta de forma fiable.
+2. El diseño Nano 33 BLE consume mucho en reposo (0,3–0,9 mA según medidas publicadas del original, frente a decenas
+   de µA de un nice!nano). Con una batería de 500 mAh, solo eso la vaciaría en semanas.
+
+El 29/11/2026 apareció un anuncio de ese mismo clon (con cargador y 30 GPIO), pero por consumo, firmware (bootloader
+de Arduino, sin definición en ZMK) y precio se mantuvo descartado.
+
+## 5) Vía C: portadora para el módulo "52840nano" de 25 GPIO (`BFS-52840nano`), descartada
+
+Módulo de AliExpress derivado del nice!nano v2: mismo cargador y VCC de 3,3 V conmutable por P0.13, y además dos
+filas interiores de pines (25 GPIO). Ese modelo daba los 22 pines sin expansor.
+
+**Diseño:**
+- Portadora de 2 capas con el módulo al tresbolillo respecto al cabezal Pico (desplazado 1,27 mm), para que los
+  agujeros no se toquen.
+- Huella dibujada a partir de un render. Después se confirmó contra la huella oficial del fabricante, con menos de
+  0,1 mm de diferencia.
+- **Interruptor deslizante:** no lleva la corriente de los LED. Habilita un interruptor de carga TPS22917 (2 A) que
+  alimenta VSYS desde la batería, y su señal es el VCC conmutable del módulo, así que los LED se apagan también cuando
+  el teclado duerme.
+- **Indicador Bloq Mayús/Num:** un SK6803 MINI-E (el mismo LED del teclado), con su propio interruptor de carga.
+- **Búfer SN74LVC1G125:** alimentado desde VSYS, para no inyectar datos en los LED apagados (aislamiento sin
+  alimentación, Ioff).
+- **Medidas físicas:** con zócalo hembra cabe una LiPo de hasta ~6–8 × 14 × 40 mm bajo la portadora. La tapa del
+  controlador necesita separadores de unos 21 mm.
+- **Presupuesto:** 33,75 $ por 5 placas montadas, más envío.
+
+**Por qué se descartó:** riesgo de suministro.
+- Hay pocos vendedores y las variantes de 25 GPIO estaban agotadas.
+- Existen versiones (V2 y V5) que cambian sin aviso; la V5 no tiene una de las filas interiores.
+- Diseñar sobre un módulo que puede desaparecer no compensa.
+
+## 6) Vía D (actual): módulo estándar Pro Micro + expansor (`BFS-ProMicro-BLE`)
+
+**Idea:** usar el módulo más estándar del mundo de los teclados inalámbricos y suplir los pines que faltan con un
+expansor.
+- **Módulo:** nice!nano v2 o cualquier clon Pro Micro nRF52840 (SuperMini, el propio 52840nano…). Solo se usan las
+  dos filas de 13 pines de los bordes, con el pinout oficial del nice!nano v2. Hay muchos fabricantes, ZMK lo soporta
+  de serie (`nice_nano_v2`) y se graba con UF2.
+- **Alternativa estudiada:** el Seeed XIAO nRF52840 Plus. Se descartó porque tiene un único fabricante, sus pines de más
+  son pads SMD en la cara de abajo y sus 3,3 V no se pueden apagar.
+- **Expansor TCA9555 (I2C) para las 11 columnas.** La matriz es COL2ROW, así que las columnas son salidas: ZMK acepta
+  salidas de un expansor si las filas siguen en pines nativos, y el teclado sigue despertando por interrupción al
+  pulsar una tecla. El escaneo solo usa el bus mientras hay teclas pulsadas.
+- **Pines nativos:** quedan 11 en vez de 22.
+
+| Función | Pin del nRF52840 |
+|---|---|
+| Datos de los LED de las teclas | P0.06 |
+| Trackpad (I2C) SDA / SCL | P0.17 / P0.20 |
+| Expansor, bus I2C propio, SDA / SCL | P0.08 / P0.11 |
+| Filas 0–5 | P0.31, P0.29, P0.02, P1.15, P1.13, P1.11 |
+| Encoder A / B | P1.04 / P1.06 |
+| LED indicador | P0.09 |
+| Pantalla tipo nice!view: MOSI / SCK / CS | P0.24 / P0.22 / P0.10 |
+| Libre | P1.00 |
+
+**Decisiones y correcciones en el camino:**
+1. **Expansor siempre alimentado.** Al dormir, ZMK corta el VCC del módulo, pero el expansor tiene que mantener las
+   columnas activas para que una tecla pueda despertar el teclado. Por eso se alimenta desde la batería con un
+   regulador XC6206 de ~1 µA de consumo propio.
+2. **Bus I2C propio para el expansor.** Con el bus del trackpad apagado (líneas a 0 V), el TCA9555 pasaría de ~1 µA a
+   0,7–1,3 mA en reposo. Con su propio bus y resistencias de pull-up de 4,7 kΩ al 3,3 V permanente, el expansor y el
+   regulador añaden unos 2 µA.
+3. **Indicador.** El SK6803 se sustituyó por un único LED blanco 0603 con 1 kΩ (~0,7 mA, solo mientras está encendido).
+   La misma placa va en las dos mitades: en la izquierda indica Bloq Mayús y en la derecha Bloq Num. Si hace falta, el
+   brillo se puede bajar por PWM. Sin el SK6803 desaparecen su interruptor de carga y su consumo en reposo.
+4. **Cabecera para pantalla** Sharp memory LCD tipo nice!view (5 pines: MOSI, SCK, VCC, GND, CS). Se alimenta del VCC
+   conmutable.
+5. **Se mantienen:** el interruptor deslizante con el TPS22917 para los LED de las teclas, el búfer SN74LVC1G125 y la
+   franja sin cobre bajo la antena.
+
+**Comprobaciones:**
+- ERC sin errores. DRC sin errores de cobre ni conexiones pendientes.
+- Margen de 0,3 mm al borde de la placa respetado.
+- Giros y polaridades comprobados en el visor de montaje de JLCPCB.
+- Dos rondas de revisión técnica sin problemas bloqueantes.
+
+**Presupuesto de JLCPCB (29/11/2026, sin pedir):** 5 placas negras HASL de 2 capas con montaje Economic de la cara
+superior (16 piezas SMD y el deslizante) = **39,65 $ sin envío**:
+- PCB: 4,00 $.
+- Montaje: 35,65 $, de ellos 11,12 $ en componentes y 9,27 $ de recargo por piezas extendidas.
+
+A eso hay que sumar el módulo (~4–8 $ un clon SuperMini, ~21–25 $ un nice!nano original).
+
+## 7) Pendiente
+
+- [ ] Firmware ZMK:
+  - placa basada en `nice_nano_v2`;
+  - TCA9555 como controlador GPIO de las columnas;
+  - P0.09/P0.10 como GPIO (`nfct-pins-as-gpios`);
+  - LED indicador según la mitad;
+  - pantalla;
+  - driver del trackpad sin línea RDY.
+- [ ] Pruebas en banco:
+  - despertar con el VCC del módulo cortado;
+  - margen de nivel alto de las filas con la batería al mínimo (salida del expansor menos la caída del diodo);
+  - consumo en reposo;
+  - brillo del LED bajo la tapa;
+  - LED de las teclas por debajo de 3,7 V (el SK6803 está especificado de 3,7 a 5,5 V);
+  - alcance Bluetooth con la caja definitiva, con y sin pantalla.
+- [ ] Comprobar con piezas reales que el módulo, sobre las tiras de pines, deja hueco sobre el expansor (~1 mm previsto).
+
+## 8) Lecciones
+
+- Antes de diseñar alrededor de un módulo, conviene confirmar que se puede comprar de forma estable. Que tenga más
+  pines no compensa si mañana no existe.
+- El consumo en reposo decide la autonomía: hay que mirarlo en cada pieza, incluidas las que solo "esperan", como el
+  expansor o el LED indicador.
+- Cuando una parte del circuito se apaga, hay que revisar qué pasa con las señales que comparte con lo que sigue
+  encendido: buses I2C, datos de los LED, pines de la pantalla.
+- Los autorrutadores no respetan siempre todas las reglas, como la distancia al borde. Hay que comprobar cada rutado
+  con el DRC.

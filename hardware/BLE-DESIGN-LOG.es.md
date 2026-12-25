@@ -6,8 +6,8 @@ Este documento recoge el proceso para convertir el BFS9000 en un teclado inalám
 opciones que se han estudiado, las que se han descartado y por qué, y el estado actual. Se irá ampliando a medida que
 avance el proyecto.
 
-**Estado (29/11/2026):** diseño `BFS-ProMicro-BLE` v0.1 terminado y presupuestado. Todavía no se ha pedido ni fabricado
-ninguna placa. El firmware ZMK está por hacer.
+**Estado (25/12/2026):** placas `BFS-ProMicro-BLE` v0.1 fabricadas. La primera ha superado las pruebas de banco que no
+necesitan batería ni teclado. El firmware ZMK está por hacer.
 
 ## 1) Objetivo y restricciones
 
@@ -145,14 +145,55 @@ expansor.
 - Giros y polaridades comprobados en el visor de montaje de JLCPCB.
 - Dos rondas de revisión técnica sin problemas bloqueantes.
 
-**Presupuesto de JLCPCB (29/11/2026, sin pedir):** 5 placas negras HASL de 2 capas con montaje Economic de la cara
+**Presupuesto de JLCPCB (29/11/2026):** 5 placas negras HASL de 2 capas con montaje Economic de la cara
 superior (16 piezas SMD y el deslizante) = **39,65 $ sin envío**:
 - PCB: 4,00 $.
 - Montaje: 35,65 $, de ellos 11,12 $ en componentes y 9,27 $ de recargo por piezas extendidas.
 
 A eso hay que sumar el módulo (~4–8 $ un clon SuperMini, ~21–25 $ un nice!nano original).
 
-## 7) Pendiente
+## 7) Fabricación y primeras pruebas de banco (diciembre de 2026)
+
+**Pedido:** 10 placas negras HASL con montaje Economic de la cara superior, **45,61 € sin envío** (PCB 4,61 €, montaje
+41,00 €). Antes de pedir, el visor de JLCPCB mostró el interruptor deslizante desplazado 2 mm: KiCad exporta el origen de
+la huella (el pin 1) y JLCPCB espera el centro de la pieza. Se corrigió en el fichero de colocación.
+
+**Montaje:** el módulo va sobre dos zócalos hembra de 13 pines con cuerpo de ~5 mm y no toca el expansor. Las filas del
+módulo y las de la Pico están a solo 1,27 mm, así que el plástico de una tira tapa parte de los pads de la otra. Se puede
+soldar, pero hay que planificar el orden.
+
+**Montaje de prueba:** una placa con un módulo SuperMini nRF52840, alimentada por USB, sin batería ni teclado. El módulo
+ejecuta un pequeño programa de prueba en CircuitPython que maneja el expansor y lee las filas.
+
+| Prueba | Resultado |
+|---|---|
+| Cortos en las alimentaciones | Ninguno |
+| Módulo por USB | Se identifica como nice!nano, bootloader UF2 0.6.0, SoftDevice S140 6.1.1 |
+| VCC del módulo | 3,29 V |
+| Línea de batería (B+) con USB y sin batería, antes del puente de abajo | 4,15 V: el pin RAW de este clon no lleva los 5 V del USB |
+| Expansor | Responde en 0x20 en su propio bus I2C |
+| Matriz (uniendo pines con un cable) | Detectadas las 11 columnas y las 6 filas, sin pulsaciones de más |
+| Encoder A / B | Detectadas las dos líneas |
+| LED indicador | Funciona |
+| Interruptor deslizante (VSYS) | 4,16 V encendido, 0,66 V apagado sin nada conectado |
+
+**Sobre el módulo SuperMini:** los colores de los LED están cambiados respecto al nice!nano. El rojo es el del usuario y
+el azul el del cargador. Sin batería, el azul parpadea muy rápido con el interruptor apagado y se queda fijo con el
+interruptor encendido.
+
+**Puente de corriente de carga:** el módulo tiene dos pads vacíos en la cara de abajo, junto a RST y VCC. En esta unidad
+miden 2 kΩ y 10 kΩ respecto a GND, igual que en el esquema publicado del SuperMini. Al unirlos quedan 1,67 kΩ y la corriente
+de carga sube por encima de los ~100 mA de serie. Las fuentes no coinciden en el nuevo valor (de 300 a 600 mA), así que hay
+que medirlo. Solo es adecuado para celdas grandes, como una 18650, y no para una LiPo pequeña.
+
+Con USB y sin batería, B+ marcaba 4,15 V antes de unir los pads y después marca 4,33–4,44 V en continua, con 0,29 V en
+alterna (VCC marca 0,00 V en alterna). Probablemente es normal sin batería: la hoja de datos de este tipo de cargador avisa
+del rizado a la salida sin batería, y
+[otra guía sobre estos clones](https://www.beachyuk.com/blog/connecting-and-testing-promicro-nrf52840-clones) espera
+4,3–4,8 V en B+, que bajan a 4,2 V o menos al conectar una batería. No se han encontrado casos que relacionen la subida con
+el puente, así que no se descarta su efecto. El límite de 4,2 V está pendiente de confirmar con una celda protegida.
+
+## 8) Pendiente
 
 - [ ] Firmware ZMK:
   - placa basada en `nice_nano_v2`;
@@ -161,16 +202,21 @@ A eso hay que sumar el módulo (~4–8 $ un clon SuperMini, ~21–25 $ un nice!n
   - LED indicador según la mitad;
   - pantalla;
   - driver del trackpad sin línea RDY.
-- [ ] Pruebas en banco:
+- [x] Pruebas de banco sin batería ni teclado (apartado 7).
+- [ ] Pruebas en el teclado: LED de las teclas, trackpad y pantalla.
+- [ ] Batería: primera carga vigilada (debe parar en 4,2 V), corriente de carga real, temperatura del módulo y
+  funcionamiento solo con batería.
+- [ ] Resto de pruebas de banco:
   - despertar con el VCC del módulo cortado;
   - margen de nivel alto de las filas con la batería al mínimo (salida del expansor menos la caída del diodo);
   - consumo en reposo;
   - brillo del LED bajo la tapa;
   - LED de las teclas por debajo de 3,7 V (el SK6803 está especificado de 3,7 a 5,5 V);
   - alcance Bluetooth con la caja definitiva, con y sin pantalla.
-- [ ] Comprobar con piezas reales que el módulo, sobre las tiras de pines, deja hueco sobre el expansor (~1 mm previsto).
+- [x] Comprobar con piezas reales que el módulo no toca el expansor (con zócalos hembra de ~5 mm).
+- [ ] Próxima revisión: separar más las filas del módulo y las de la Pico, o documentar el orden de soldadura.
 
-## 8) Lecciones
+## 9) Lecciones
 
 - Antes de diseñar alrededor de un módulo, conviene confirmar que se puede comprar de forma estable. Que tenga más
   pines no compensa si mañana no existe.
@@ -180,3 +226,7 @@ A eso hay que sumar el módulo (~4–8 $ un clon SuperMini, ~21–25 $ un nice!n
   encendido: buses I2C, datos de los LED, pines de la pantalla.
 - Los autorrutadores no respetan siempre todas las reglas, como la distancia al borde. Hay que comprobar cada rutado
   con el DRC.
+- Hay que comprobar en el visor del fabricante la posición de cada pieza, no solo su giro: el origen de la huella no
+  siempre es el centro de la pieza.
+- Los clones no siempre coinciden con el original. Antes de conectar una batería, conviene medir la línea de batería con
+  el USB conectado.

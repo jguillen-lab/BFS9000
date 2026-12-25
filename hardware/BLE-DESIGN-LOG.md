@@ -173,7 +173,9 @@ runs a small CircuitPython test program that drives the expander and reads the r
 | Slide switch (VSYS) | 4.16 V on, 0.66 V off with nothing connected |
 
 **About the SuperMini module:** the LED colours are swapped compared with the nice!nano. Red is the user LED and blue is
-the charger. With no battery, the blue LED flickers very fast when the slide switch is off and stays lit when it is on.
+the charger. With no battery, the blue LED blinks because the charger restarts every time the board drains its output
+capacitor: once per second when idle, and so fast that it looks steady under more load. With the slide switch on, leaving
+the LED buffer input (P0.06) floating increases that load, so the firmware must keep it at a fixed level.
 
 **Charge current jumper:** the module has two empty pads on its underside, next to RST and VCC. On this unit they measure
 2 kΩ and 10 kΩ to GND, which matches the published SuperMini schematic. Bridging them leaves 1.67 kΩ and raises the charge

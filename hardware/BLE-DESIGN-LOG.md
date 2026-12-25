@@ -5,8 +5,8 @@
 This document records the process of turning the BFS9000 into a wireless keyboard (Bluetooth, ZMK firmware): the
 options studied, the ones dropped and why, and the current status. It will be extended as the project moves on.
 
-**Status (2026-11-29):** `BFS-ProMicro-BLE` v0.1 design finished and quoted. No boards have been ordered or
-manufactured yet. The ZMK firmware is still to be written.
+**Status (2026-12-25):** `BFS-ProMicro-BLE` v0.1 boards manufactured. The first one has passed the bench tests that need
+neither a battery nor the keyboard. The ZMK firmware is still to be written.
 
 ## 1) Goal and constraints
 
@@ -140,14 +140,53 @@ inner pin rows (25 GPIOs). It gave the 22 pins without an expander.
 - Rotations and polarities checked in the JLCPCB assembly viewer.
 - Two technical review rounds with no blocking issues.
 
-**JLCPCB quote (2026-11-29, not ordered):** 5 black HASL 2-layer boards with Economic assembly of the top side (16 SMD
+**JLCPCB quote (2026-11-29):** 5 black HASL 2-layer boards with Economic assembly of the top side (16 SMD
 parts and the slide switch) = **$39.65 before shipping**:
 - PCB: $4.00.
 - Assembly: $35.65, of which $11.12 is components and $9.27 is the extended-parts fee.
 
 Add the module on top of that (~$4–8 for a SuperMini clone, ~$21–25 for an original nice!nano).
 
-## 7) To do
+## 7) Manufacturing and first bench tests (December 2026)
+
+**Order:** 10 black HASL boards with Economic assembly of the top side, **€45.61 before shipping** (PCB €4.61, assembly
+€41.00). Before ordering, the JLCPCB viewer showed the slide switch 2 mm off: KiCad exports the footprint origin (pin 1)
+and JLCPCB expects the centre of the part. It was fixed in the placement file.
+
+**Assembly:** the module sits on two 13-pin female sockets with a ~5 mm body and clears the expander. The module rows
+and the Pico rows are only 1.27 mm apart, so the plastic of one strip covers part of the pads of the other. It can be
+soldered, but the order has to be planned.
+
+**Setup:** one board with a SuperMini nRF52840 module, powered over USB, without a battery or the keyboard. The module
+runs a small CircuitPython test program that drives the expander and reads the rows.
+
+| Test | Result |
+|---|---|
+| Shorts on the supply lines | None |
+| Module over USB | Identified as nice!nano, UF2 bootloader 0.6.0, SoftDevice S140 6.1.1 |
+| Module VCC | 3.29 V |
+| Battery line (B+) with USB and no battery, before the jumper below | 4.15 V: the RAW pin of this clone does not carry the 5 V from USB |
+| Expander | Answers at 0x20 on its own I2C bus |
+| Matrix (bridging pins with a wire) | All 11 columns and 6 rows detected, no extra key presses |
+| Encoder A / B | Both lines detected |
+| Indicator LED | Works |
+| Slide switch (VSYS) | 4.16 V on, 0.66 V off with nothing connected |
+
+**About the SuperMini module:** the LED colours are swapped compared with the nice!nano. Red is the user LED and blue is
+the charger. With no battery, the blue LED flickers very fast when the slide switch is off and stays lit when it is on.
+
+**Charge current jumper:** the module has two empty pads on its underside, next to RST and VCC. On this unit they measure
+2 kΩ and 10 kΩ to GND, which matches the published SuperMini schematic. Bridging them leaves 1.67 kΩ and raises the charge
+current above the default ~100 mA. Sources do not agree on the new value (300 to 600 mA), so it has to be measured. This is
+only suitable for large cells such as an 18650, not for a small LiPo.
+
+With USB and no battery, B+ read 4.15 V before bridging the pads and reads 4.33–4.44 V DC after it, with 0.29 V AC (VCC
+reads 0.00 V AC). This is probably normal without a battery: the datasheet of this type of charger warns about output ripple
+with no battery, and [another guide to these clones](https://www.beachyuk.com/blog/connecting-and-testing-promicro-nrf52840-clones)
+expects 4.3–4.8 V on B+, dropping to 4.2 V or less once a battery is connected. No reports were found that link the increase
+to the jumper, so its effect is not ruled out. The 4.2 V limit still has to be confirmed with a protected cell.
+
+## 8) To do
 
 - [ ] ZMK firmware:
   - board based on `nice_nano_v2`;
@@ -156,16 +195,21 @@ Add the module on top of that (~$4–8 for a SuperMini clone, ~$21–25 for an o
   - indicator LED per half;
   - display;
   - trackpad driver without an RDY line.
-- [ ] Bench tests:
+- [x] Bench tests without a battery or the keyboard (section 7).
+- [ ] Tests on the keyboard: per-key LEDs, trackpad and display.
+- [ ] Battery: supervised first charge (it must stop at 4.2 V), real charge current, module temperature and power from the
+  battery alone.
+- [ ] Remaining bench tests:
   - wake-up with the module VCC switched off;
   - row high-level margin at minimum battery (expander output minus the diode drop);
   - sleep current;
   - indicator brightness under the cover;
   - per-key LEDs below 3.7 V (the SK6803 is specified from 3.7 to 5.5 V);
   - Bluetooth range in the final case, with and without the display.
-- [ ] Check with real parts that the module, on its pin headers, clears the expander (~1 mm expected).
+- [x] Check with real parts that the module clears the expander (with ~5 mm female sockets).
+- [ ] Next revision: leave more room between the module rows and the Pico rows, or document the soldering order.
 
-## 8) Lessons
+## 9) Lessons
 
 - Before designing around a module, confirm it can be bought reliably. More pins are not worth it if the part is gone
   tomorrow.
@@ -174,3 +218,6 @@ Add the module on top of that (~$4–8 for a SuperMini clone, ~$21–25 for an o
 - When part of the circuit is switched off, check what happens to the signals it shares with what stays on: I2C buses,
   LED data, display pins.
 - Autorouters do not always follow every rule, such as board-edge clearance. Check every routing pass with DRC.
+- Check the position of every part in the manufacturer's viewer, not only its rotation: the footprint origin is not
+  always the centre of the part.
+- Clones do not always match the original. Measure the battery line with USB connected before plugging in a battery.

@@ -188,15 +188,30 @@ with no battery, and [another guide to these clones](https://www.beachyuk.com/bl
 expects 4.3–4.8 V on B+, dropping to 4.2 V or less once a battery is connected. No reports were found that link the increase
 to the jumper, so its effect is not ruled out. The 4.2 V limit still has to be confirmed with a protected cell.
 
+**ZMK test:** the same module, again over USB and without a battery, running the ZMK firmware for the left half (ZMK on
+Zephyr 4.1). That firmware is not published yet.
+
+| Test | Result |
+|---|---|
+| Matrix (bridging pins with a wire) | All 11 columns and 6 rows give exactly one key each time, with no extra keys or overlapping presses |
+| Indicator LED | Follows Caps Lock |
+
+ZMK cannot switch off the expander columns from the key-press interrupt: the driver rejects the request (`-EWOULDBLOCK`)
+because the I2C bus cannot be used there. So the first scan after a press runs with every column active and may see extra
+keys in the same row. That scan switches the columns off as it goes, so the next one is correct. Debouncing drops the
+first scan because a key must be seen in more than one scan (a scan every 5 ms, 5 ms to press and 10 ms to release). The
+press time must never be set to 0. This comes from the firmware, not the board: the same error shows up with
+[the 74HC595 shift register](https://github.com/zmkfirmware/zmk/issues/2945), the part ZMK recommends for extra pins.
+
+With ZMK, the bootloader is entered with a double tap between RST and GND, or with the bootloader key on the Fn layer.
+
 ## 8) To do
 
-- [ ] ZMK firmware:
-  - board based on `nice_nano_v2`;
-  - TCA9555 as GPIO controller for the columns;
-  - P0.09/P0.10 as GPIOs (`nfct-pins-as-gpios`);
-  - indicator LED per half;
-  - display;
-  - trackpad driver without an RDY line.
+- [ ] ZMK firmware (tested on the bench, not published yet):
+  - done: board based on `nice_nano_v2`, TCA9555 as GPIO controller for the columns, P0.09/P0.10 as GPIOs
+    (`nfct-pins-as-gpios`) and indicator LED per half;
+  - to do: display and trackpad driver without an RDY line;
+  - to test: encoder, several keys at once, Bluetooth and the Fn layer.
 - [x] Bench tests without a battery or the keyboard (section 7).
 - [ ] Tests on the keyboard: per-key LEDs, trackpad and display.
 - [ ] Battery: supervised first charge (it must stop at 4.2 V), real charge current, module temperature and power from the
@@ -223,3 +238,5 @@ to the jumper, so its effect is not ruled out. The 4.2 V limit still has to be c
 - Check the position of every part in the manufacturer's viewer, not only its rotation: the footprint origin is not
   always the centre of the part.
 - Clones do not always match the original. Measure the battery line with USB connected before plugging in a battery.
+- An expander on a bus (I2C or SPI) cannot be driven from an interrupt. With ZMK, debouncing must require more than one
+  scan so that no extra keys get through.

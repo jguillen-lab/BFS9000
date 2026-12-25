@@ -178,8 +178,10 @@ ejecuta un pequeño programa de prueba en CircuitPython que maneja el expansor y
 | Interruptor deslizante (VSYS) | 4,16 V encendido, 0,66 V apagado sin nada conectado |
 
 **Sobre el módulo SuperMini:** los colores de los LED están cambiados respecto al nice!nano. El rojo es el del usuario y
-el azul el del cargador. Sin batería, el azul parpadea muy rápido con el interruptor apagado y se queda fijo con el
-interruptor encendido.
+el azul el del cargador. Sin batería, el azul parpadea porque el cargador se reinicia cada vez que el consumo de la placa
+descarga su condensador de salida: una vez por segundo en reposo, y tan rápido que parece fijo con más consumo. Con el
+interruptor encendido, dejar al aire la entrada del búfer de los LED (P0.06) aumenta ese consumo, así que el firmware debe
+mantenerla en un nivel fijo.
 
 **Puente de corriente de carga:** el módulo tiene dos pads vacíos en la cara de abajo, junto a RST y VCC. En esta unidad
 miden 2 kΩ y 10 kΩ respecto a GND, igual que en el esquema publicado del SuperMini. Al unirlos quedan 1,67 kΩ y la corriente

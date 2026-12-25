@@ -195,15 +195,32 @@ del rizado a la salida sin batería, y
 4,3–4,8 V en B+, que bajan a 4,2 V o menos al conectar una batería. No se han encontrado casos que relacionen la subida con
 el puente, así que no se descarta su efecto. El límite de 4,2 V está pendiente de confirmar con una celda protegida.
 
+**Prueba con ZMK:** el mismo módulo, también por USB y sin batería, con el firmware ZMK de la mitad izquierda (ZMK sobre
+Zephyr 4.1). Ese firmware todavía no está publicado.
+
+| Prueba | Resultado |
+|---|---|
+| Matriz (uniendo pines con un cable) | Las 11 columnas y las 6 filas dan una sola tecla cada vez, sin teclas de más ni pulsaciones superpuestas |
+| LED indicador | Sigue a Bloq Mayús |
+
+ZMK no puede apagar las columnas del expansor desde la interrupción de una pulsación: el controlador rechaza la orden
+(`-EWOULDBLOCK`) porque el bus I2C no se puede usar ahí. Por eso la primera lectura tras una pulsación se hace con todas
+las columnas activas y puede ver teclas de más en la misma fila. Esa misma lectura va apagando las columnas, así que la
+siguiente ya es correcta. El filtro de rebotes descarta la primera porque una tecla tiene que verse en más de una lectura
+(lectura cada 5 ms, 5 ms para pulsar y 10 ms para soltar). No hay que bajar a 0 el tiempo de pulsación. Es un efecto del
+firmware, no de la placa: el mismo error aparece con
+[el registro de desplazamiento 74HC595](https://github.com/zmkfirmware/zmk/issues/2945), el que recomienda ZMK para
+ampliar pines.
+
+Con ZMK, el modo de carga se activa con un doble toque entre RST y GND, o con la tecla de bootloader de la capa Fn.
+
 ## 8) Pendiente
 
-- [ ] Firmware ZMK:
-  - placa basada en `nice_nano_v2`;
-  - TCA9555 como controlador GPIO de las columnas;
-  - P0.09/P0.10 como GPIO (`nfct-pins-as-gpios`);
-  - LED indicador según la mitad;
-  - pantalla;
-  - driver del trackpad sin línea RDY.
+- [ ] Firmware ZMK (probado en el banco, todavía sin publicar):
+  - hecho: placa basada en `nice_nano_v2`, TCA9555 como controlador GPIO de las columnas, P0.09/P0.10 como GPIO
+    (`nfct-pins-as-gpios`) y LED indicador según la mitad;
+  - pendiente: pantalla y driver del trackpad sin línea RDY;
+  - por probar: encoder, varias teclas a la vez, Bluetooth y capa Fn.
 - [x] Pruebas de banco sin batería ni teclado (apartado 7).
 - [ ] Pruebas en el teclado: LED de las teclas, trackpad y pantalla.
 - [ ] Batería: primera carga vigilada (debe parar en 4,2 V), corriente de carga real, temperatura del módulo y
@@ -232,3 +249,5 @@ el puente, así que no se descarta su efecto. El límite de 4,2 V está pendient
   siempre es el centro de la pieza.
 - Los clones no siempre coinciden con el original. Antes de conectar una batería, conviene medir la línea de batería con
   el USB conectado.
+- Un expansor en un bus (I2C o SPI) no se puede manejar desde una interrupción. Con ZMK, el filtro de rebotes tiene que
+  pedir más de una lectura para que no pasen teclas de más.

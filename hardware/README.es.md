@@ -152,6 +152,20 @@ X_tps65_frame.3mf
 X_tps65_main_bottom_addon.3mf
 ```
 
+### Separadores de la tapa de la pantalla con botones USR y RST (opcionales)
+
+Estas piezas impresas permiten pulsar los botones **USR** y **RST** de la placa RP2040 sin abrir la carcasa:
+
+```text
+hardware/other/
+├── screen_protector_riser_top_buttons_left.3mf
+└── screen_protector_riser_top_buttons_right.3mf
+```
+
+Cada una sustituye a los dos separadores `screen_protector_riser_top.3mf` de su mitad. Lo demás no cambia, incluidos la tapa de la pantalla y los separadores `screen_protector_riser_bottom.3mf`.
+
+Las dos piezas no son simétricas, porque en la mitad izquierda la placa RP2040 queda 2,54 mm más cerca de las teclas. Imprime la de cada lado.
+
 ### Ficheros CNC / corte láser
 
 Los ficheros que empiezan por `CNC_` están pensados para corte CNC o corte láser, por ejemplo en **PMMA**:

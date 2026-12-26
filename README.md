@@ -61,6 +61,10 @@ The same PCB can be used to build multiple physical configurations, allowing dif
 In total, the current design supports **16 different combinations** from the same PCB base.
 
 <p align="center">
+  <img src="media/layouts/BFS9000_options_en.webp" alt="3D animation of the BFS9000 options: sizes, keys, cases, trackpad and wireless version" width="100%">
+</p>
+
+<p align="center">
   <img src="media/layouts/combinations_colour.png" alt="BFS9000 combinations overview" width="100%">
 </p>
 

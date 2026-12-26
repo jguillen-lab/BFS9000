@@ -152,6 +152,20 @@ X_tps65_frame.3mf
 X_tps65_main_bottom_addon.3mf
 ```
 
+### Screen cover spacers with USR and RST buttons (optional)
+
+These printed parts let you press the **USR** and **RST** buttons of the RP2040 board without opening the case:
+
+```text
+hardware/other/
+├── screen_protector_riser_top_buttons_left.3mf
+└── screen_protector_riser_top_buttons_right.3mf
+```
+
+Each one replaces the two `screen_protector_riser_top.3mf` spacers of its half. The rest stays the same, including the screen cover and the `screen_protector_riser_bottom.3mf` spacers.
+
+The two parts are not mirror images, because the RP2040 board sits 2.54 mm closer to the keys on the left half. Print the one for each side.
+
 ### CNC / laser-cutting files
 
 Files starting with `CNC_` are intended for CNC or laser cutting, for example in **PMMA**:

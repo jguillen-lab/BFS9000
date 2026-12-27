@@ -214,15 +214,36 @@ ampliar pines.
 
 Con ZMK, el modo de carga se activa con un doble toque entre RST y GND, o con la tecla de bootloader de la capa Fn.
 
+**Primera prueba en el teclado (27/12/2026):** la portadora montada en la PCB de la mitad derecha, por USB y sin batería,
+con solo los switches de la columna del F7 y el encoder. Esta mitad va sin LED en las teclas, así que no se sueldan los
+62 SK6803, C1–C4, D31 ni J5/J6. Como las mitades se comunican por Bluetooth, tampoco hacen falta el jack TRRS (J2), Q1,
+JP1 ni las resistencias de lado. El firmware de esta prueba se compiló sin los LED de las teclas y mantiene P0.06 a nivel
+bajo. Como mitad izquierda se usó otro módulo SuperMini suelto, por USB, con el firmware izquierdo.
+
+| Prueba | Resultado |
+|---|---|
+| Emparejamiento entre mitades por Bluetooth | Automático al arrancar, después de borrar los ajustes de los dos módulos |
+| Columna del F7 (F7, 6, Y, H, N, Retroceso) | Cada tecla llega una sola vez a través de la mitad izquierda, sin teclas de más |
+| Varias teclas a la vez (hasta 4 de la columna) | Llegan todas, sin teclas de más |
+| Encoder | Av Pág / Re Pág a través de la mitad izquierda. Daba dos pasos por clic porque este EC11 da cuatro cambios de señal por clic: `steps` pasa de 40 a 80 |
+| LED indicador (Bloq Num) | Funciona. El firmware lo apagaba con la mitad en reposo, pero el reposo de esta mitad solo cuenta sus propias teclas; ahora solo se apaga cuando duerme o se desconecta. Tras reconectar, ZMK no reenvía Bloq Num hasta que cambia |
+
+![Portadora BFS-ProMicro-BLE en la mitad derecha, con la columna del F7](../media/ble/ble-right-half-first-test.jpg)
+
+Con USB, Windows muestra la mitad derecha como «BFS9000» con un error. Es normal: esa mitad no hace de teclado USB y solo
+toma la alimentación.
+
 ## 8) Pendiente
 
 - [ ] Firmware ZMK (probado en el banco, todavía sin publicar):
   - hecho: placa basada en `nice_nano_v2`, TCA9555 como controlador GPIO de las columnas, P0.09/P0.10 como GPIO
     (`nfct-pins-as-gpios`) y LED indicador según la mitad;
   - pendiente: pantalla y driver del trackpad sin línea RDY;
-  - por probar: encoder, varias teclas a la vez, Bluetooth y capa Fn.
+  - hecho también: Bluetooth entre las mitades, encoder y varias teclas a la vez;
+  - por probar: Bluetooth al ordenador y capa Fn.
 - [x] Pruebas de banco sin batería ni teclado (apartado 7).
-- [ ] Pruebas en el teclado: LED de las teclas, trackpad y pantalla.
+- [ ] Pruebas en el teclado (hecho: columna del F7 y encoder de la mitad derecha por Bluetooth): resto de la matriz, LED
+  de las teclas, trackpad y pantalla.
 - [ ] Batería: primera carga vigilada (debe parar en 4,2 V), corriente de carga real, temperatura del módulo y
   funcionamiento solo con batería.
 - [ ] Resto de pruebas de banco:

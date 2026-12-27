@@ -205,15 +205,36 @@ press time must never be set to 0. This comes from the firmware, not the board: 
 
 With ZMK, the bootloader is entered with a double tap between RST and GND, or with the bootloader key on the Fn layer.
 
+**First test on the keyboard (27/12/2026):** the carrier fitted to the right-half PCB, over USB and without a battery,
+with only the switches of the F7 column and the encoder. This half has no per-key LEDs, so the 62 SK6803, C1–C4, D31 and
+J5/J6 are not fitted. As the halves talk over Bluetooth, the TRRS jack (J2), Q1, JP1 and the side-detection resistors are
+not needed either. The firmware for this test was built without the per-key LEDs and keeps P0.06 low. A separate
+SuperMini module over USB, running the left firmware, stood in for the left half.
+
+| Test | Result |
+|---|---|
+| Pairing between halves over Bluetooth | Automatic at start-up, after clearing the settings on both modules |
+| F7 column (F7, 6, Y, H, N, Backspace) | Each key arrives exactly once through the left half, with no extra keys |
+| Several keys at once (up to 4 in the column) | All of them arrive, with no extra keys |
+| Encoder | Page Down / Page Up through the left half. It gave two steps per detent because this EC11 gives four signal changes per detent: `steps` goes from 40 to 80 |
+| Indicator LED (Num Lock) | Works. The firmware switched it off while the half was idle, but this half's idle state only counts its own keys; now it only goes off when the half sleeps or disconnects. After reconnecting, ZMK does not resend Num Lock until it changes |
+
+![BFS-ProMicro-BLE carrier on the right half, with the F7 column](../media/ble/ble-right-half-first-test.jpg)
+
+Over USB, Windows lists the right half as "BFS9000" with an error. This is expected: that half is not a USB keyboard and
+only takes power from the cable.
+
 ## 8) To do
 
 - [ ] ZMK firmware (tested on the bench, not published yet):
   - done: board based on `nice_nano_v2`, TCA9555 as GPIO controller for the columns, P0.09/P0.10 as GPIOs
     (`nfct-pins-as-gpios`) and indicator LED per half;
   - to do: display and trackpad driver without an RDY line;
-  - to test: encoder, several keys at once, Bluetooth and the Fn layer.
+  - also done: Bluetooth between the halves, encoder and several keys at once;
+  - to test: Bluetooth to the computer and the Fn layer.
 - [x] Bench tests without a battery or the keyboard (section 7).
-- [ ] Tests on the keyboard: per-key LEDs, trackpad and display.
+- [ ] Tests on the keyboard (done: F7 column and encoder of the right half over Bluetooth): rest of the matrix, per-key
+  LEDs, trackpad and display.
 - [ ] Battery: supervised first charge (it must stop at 4.2 V), real charge current, module temperature and power from the
   battery alone.
 - [ ] Remaining bench tests:

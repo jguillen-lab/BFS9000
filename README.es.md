@@ -35,6 +35,12 @@ Repositorio principal que engloba varios subproyectos alrededor del teclado **BF
 
 <p align="center"><i>Isabel Love — <a href="media/kbpic/isabel_love/README.md">más fotos</a></i></p>
 
+<p align="center">
+  <img src="media/kbpic/ocellaris-black/01-overview.jpg" alt="BFS9000 de ocellaris-black" width="99%">
+</p>
+
+<p align="center"><i>ocellaris-black — <a href="media/kbpic/ocellaris-black/README.md">más fotos</a></i></p>
+
 ## Motivación
 
 Los teclados “estándar” nunca me encajaron: acababa colocándolos en diagonal y el escalonado clásico me terminó pasando factura (incomodidad y cierta deformación en los dedos). Hace unos ~10 años me metí en el mundillo de los teclados custom y empecé a buscar opciones divididas y más ergonómicas: primero miré diseños comerciales tipo ErgoDox, luego pasé por el Corne, hasta que por fin encontré el **[Sofle](https://github.com/josefadamcik/SofleKeyboard)**, diseñado y mantenido originalmente por **Josef Adamčík**. 

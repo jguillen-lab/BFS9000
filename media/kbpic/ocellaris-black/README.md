@@ -1,6 +1,16 @@
 # ocellaris-black BFS9000
 
+## English
+
 A custom BFS9000 split keyboard build with black and white keycaps, gold rotary encoder knobs, OLED displays and per-key RGB lighting with underglow.
+
+---
+
+## Español
+
+Un BFS9000 dividido personalizado con keycaps negros y blancos, pomos dorados en los encoders, pantallas OLED e iluminación RGB por tecla con underglow.
+
+*Traducción al español: [jguillen-lab](https://github.com/jguillen-lab).*
 
 ## Photos
 

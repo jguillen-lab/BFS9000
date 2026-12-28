@@ -35,6 +35,12 @@ Built your own BFS9000? Show it off here! Instructions and a ready-to-use templa
 
 <p align="center"><i>Isabel Love — <a href="media/kbpic/isabel_love/README.md">more photos</a></i></p>
 
+<p align="center">
+  <img src="media/kbpic/ocellaris-black/01-overview.jpg" alt="ocellaris-black’s BFS9000" width="99%">
+</p>
+
+<p align="center"><i>ocellaris-black — <a href="media/kbpic/ocellaris-black/README.md">more photos</a></i></p>
+
 ## Motivation
 
 Standard keyboards never worked for me: I’d always end up placing them diagonally, and the classic staggered layout eventually took its toll (discomfort and some finger deformation). About ~10 years ago I got into the custom keyboard world and started looking for split, more ergonomic options: first I looked at commercial designs like the ErgoDox, then I tried the Corne, until I finally found the **[Sofle](https://github.com/josefadamcik/SofleKeyboard)**, originally designed and maintained by **Josef Adamčík**.

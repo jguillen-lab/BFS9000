@@ -6,8 +6,9 @@ Este documento recoge el proceso para convertir el BFS9000 en un teclado inalám
 opciones que se han estudiado, las que se han descartado y por qué, y el estado actual. Se irá ampliando a medida que
 avance el proyecto.
 
-**Estado (25/12/2026):** placas `BFS-ProMicro-BLE` v0.1 fabricadas. La primera ha superado las pruebas de banco que no
-necesitan batería ni teclado. El firmware ZMK está por hacer.
+**Estado (30/12/2026):** placas `BFS-ProMicro-BLE` v0.1 fabricadas y probadas en el banco. El firmware ZMK funciona en
+la PCB de la mitad derecha por Bluetooth y también con un dongle USB opcional con pantalla redonda (apartado 8). El
+firmware todavía no está publicado.
 
 ## 1) Objetivo y restricciones
 
@@ -233,17 +234,80 @@ bajo. Como mitad izquierda se usó otro módulo SuperMini suelto, por USB, con e
 Con USB, Windows muestra la mitad derecha como «BFS9000» con un error. Es normal: esa mitad no hace de teclado USB y solo
 toma la alimentación.
 
-## 8) Pendiente
+**Matriz completa (27/12/2026):** una versión de prueba del firmware izquierdo registraba por USB cada pulsación, y un
+pequeño script iba tachando las 116 posiciones del keymap. Pulsando cada posición con unas pinzas llegaron 115 de las 116.
+La que falta es el pulsador del encoder izquierdo, que todavía no estaba soldado. Las pocas pulsaciones repetidas eran de
+las pinzas, no de la matriz.
+
+## 8) Dongle USB con pantalla redonda (diciembre de 2026)
+
+ZMK puede usar un tercer dispositivo como central: un dongle USB que se queda conectado al ordenador, mientras las dos
+mitades pasan a ser periféricos Bluetooth. Así la mitad izquierda gasta menos batería, porque ya no mantiene el enlace con
+el ordenador, y queda sitio para una pantalla que no depende de la batería.
+
+**Hardware:** otro módulo SuperMini nRF52840 (13 pines por lado) y una pantalla redonda GC9A01 de 1,28" (240 × 240, SPI,
+7 pines: VCC, GND, SCL, SDA, DC, CS y RST; la retroiluminación va siempre encendida). La pantalla va soldada con cables al
+módulo, sin placa portadora. El dongle siempre se alimenta por USB.
+
+| Pin de la pantalla | Pin del nRF52840 |
+|---|---|
+| SCL / SDA | P0.20 / P0.17 |
+| CS / DC / RST | P0.22 / P0.24 / P1.00 |
+| VCC | VCC del módulo (3,3 V conmutados por P0.13) |
+
+**Firmware:**
+- Nuevo shield `bfs9000_dongle` (central con dos periféricos y ZMK Studio por USB). La mitad izquierda lleva un snippet que
+  la convierte en periférico; la derecha usa el mismo firmware en los dos modos. Para cambiar de modo hay que borrar los
+  ajustes de las mitades.
+- Pantalla: anillos de batería de cada mitad, capa activa, perfiles Bluetooth y Bloq Mayús/Num. También muestra la ayuda en
+  pantalla del firmware de Vial, en inglés y en español, con una fuente adicional para Ñ, Ç, ¡, ¿ y €. El dongle aprende
+  qué mitad es cada una por las posiciones de las teclas que recibe y lo recuerda.
+- El hilo de la pantalla necesita unos 3,7 KB de pila y ZMK le da 3 KB por defecto. Con el valor por defecto se bloqueaba y
+  las mitades no conectaban; con 6 KB funciona.
+
+**Animación fluida:** al principio los anillos se movían a unos 5 fotogramas por segundo. Una versión de demostración, que
+mueve los anillos sola y muestra en pantalla los fotogramas por segundo y la carga de CPU, mostró que el cuello de botella
+era la CPU y no el bus SPI (la espera del bus era de 0 ms).
+- La causa está en LVGL 9.3.0-dev, la versión que usa ZMK: `lv_obj_area_is_visible` amplía cada petición de redibujado al
+  objeto entero. Los anillos ocupan casi toda la pantalla, así que cada paso de la animación redibujaba alrededor del 90 %.
+- El firmware lo esquiva sin tocar LVGL: actualiza el anillo con las peticiones de redibujado desactivadas y después pide
+  redibujar solo el trozo de arco que ha cambiado. Una prueba de rendimiento en el PC confirma que no quedan píxeles sin
+  actualizar.
+- La pantalla pasó de SPIM2 a 8 MHz a SPIM3 a 32 MHz, sin cambiar el cableado. En el nRF52840, SPIM3 es el único periférico
+  SPI que pasa de 8 MHz.
+- La imagen tiene que quedar por debajo de 0xAD000: el bootloader UF2 0.6.0 no escribe más allá de esa dirección, lo que
+  deja unos 552 KB para la aplicación. Una imagen más grande pierde el final sin dar ningún error, y la placa se queda en
+  el bootloader. Compilar todo para velocidad (unos 600 KB) no cabe, así que solo se compilan con `-O2` las fuentes de LVGL
+  que dibujan los anillos. La imagen actual acaba en 0xAC100, unos 4 KB por debajo del límite.
+
+| Versión | Fotogramas por segundo | Dibujo por fotograma | CPU | Fotograma más largo |
+|---|---|---|---|---|
+| 32 MHz, antes del arreglo | 4,6 | 212 ms | 99 % | 229 ms |
+| 32 MHz, con el arreglo (actual) | 24,1 | 37 ms | 85 % | 177 ms |
+
+Los fotogramas más largos vienen de un cambio de color de un anillo entero. En uso normal solo pasa cuando una batería
+cruza un umbral.
+
+**Prueba de banco (30/12/2026):** las dos mitades conectan con el dongle y la pantalla muestra su estado. Quedan por probar
+la escritura a través del dongle, las capas, la tecla de ayuda y ZMK Studio.
+
+![Pantalla redonda del dongle USB en el banco, todavía sin las mitades conectadas](../media/ble/ble-dongle-round-display.jpg)
+
+Una peana de dos piezas impresa en 3D sostiene la pantalla a unos 65°, con el USB-C detrás y la antena delante, lejos del
+metal. Todavía no se ha comprobado cómo encaja.
+
+## 9) Pendiente
 
 - [ ] Firmware ZMK (probado en el banco, todavía sin publicar):
   - hecho: placa basada en `nice_nano_v2`, TCA9555 como controlador GPIO de las columnas, P0.09/P0.10 como GPIO
     (`nfct-pins-as-gpios`) y LED indicador según la mitad;
-  - pendiente: pantalla y driver del trackpad sin línea RDY;
-  - hecho también: Bluetooth entre las mitades, encoder y varias teclas a la vez;
-  - por probar: Bluetooth al ordenador y capa Fn.
+  - pendiente: pantalla tipo nice!view en las mitades y driver del trackpad sin línea RDY;
+  - hecho también: Bluetooth entre las mitades, encoder, varias teclas a la vez, matriz completa y dongle USB con pantalla
+    redonda (apartado 8);
+  - por probar: Bluetooth al ordenador, capa Fn y, con el dongle, escritura, capas, ayuda y ZMK Studio.
 - [x] Pruebas de banco sin batería ni teclado (apartado 7).
-- [ ] Pruebas en el teclado (hecho: columna del F7 y encoder de la mitad derecha por Bluetooth): resto de la matriz, LED
-  de las teclas, trackpad y pantalla.
+- [ ] Pruebas en el teclado (hecho: columna del F7 y encoder de la mitad derecha por Bluetooth, y 115 de las 116
+  posiciones de la matriz): pulsador del encoder izquierdo, LED de las teclas, trackpad y pantalla.
 - [ ] Batería: primera carga vigilada (debe parar en 4,2 V), corriente de carga real, temperatura del módulo y
   funcionamiento solo con batería.
 - [ ] Resto de pruebas de banco:
@@ -255,8 +319,9 @@ toma la alimentación.
   - alcance Bluetooth con la caja definitiva, con y sin pantalla.
 - [x] Comprobar con piezas reales que el módulo no toca el expansor (con zócalos hembra de ~5 mm).
 - [ ] Próxima revisión: separar más las filas del módulo y las de la Pico, o documentar el orden de soldadura.
+- [ ] Dongle: comprobar cómo encaja la peana impresa.
 
-## 9) Lecciones
+## 10) Lecciones
 
 - Antes de diseñar alrededor de un módulo, conviene confirmar que se puede comprar de forma estable. Que tenga más
   pines no compensa si mañana no existe.
@@ -272,3 +337,7 @@ toma la alimentación.
   el USB conectado.
 - Un expansor en un bus (I2C o SPI) no se puede manejar desde una interrupción. Con ZMK, el filtro de rebotes tiene que
   pedir más de una lectura para que no pasen teclas de más.
+- Hay que medir antes de optimizar. La demostración con estadísticas en pantalla mostró que la lentitud era de CPU (una
+  librería que redibujaba mucho más de lo necesario), no de velocidad del SPI.
+- El bootloader UF2 de estos módulos tiene un límite de tamaño y no avisa cuando se pasa. Hay que comprobar el tamaño de
+  cada imagen antes de grabarla.

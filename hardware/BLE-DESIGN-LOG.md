@@ -5,8 +5,9 @@
 This document records the process of turning the BFS9000 into a wireless keyboard (Bluetooth, ZMK firmware): the
 options studied, the ones dropped and why, and the current status. It will be extended as the project moves on.
 
-**Status (2026-12-25):** `BFS-ProMicro-BLE` v0.1 boards manufactured. The first one has passed the bench tests that need
-neither a battery nor the keyboard. The ZMK firmware is still to be written.
+**Status (2026-12-30):** `BFS-ProMicro-BLE` v0.1 boards manufactured and bench tested. The ZMK firmware works on the
+right-half PCB over Bluetooth, and also with an optional USB dongle with a round display (section 8). The firmware is not
+published yet.
 
 ## 1) Goal and constraints
 
@@ -224,17 +225,79 @@ SuperMini module over USB, running the left firmware, stood in for the left half
 Over USB, Windows lists the right half as "BFS9000" with an error. This is expected: that half is not a USB keyboard and
 only takes power from the cable.
 
-## 8) To do
+**Full matrix (27/12/2026):** a test build of the left firmware logged every key press over USB, and a small script ticked
+off the 116 positions of the keymap. Pressing each switch position with tweezers, 115 of the 116 arrived. The missing one
+is the left encoder push button, which was not soldered yet. The few repeated presses came from the tweezers, not from the
+matrix.
+
+## 8) USB dongle with a round display (December 2026)
+
+ZMK can use a third device as the central: a USB dongle that stays connected to the computer, while both halves become
+Bluetooth peripherals. This saves battery on the left half, which no longer has to keep the link to the computer, and
+leaves room for a display that does not depend on the battery.
+
+**Hardware:** another SuperMini nRF52840 module (13 pins per side) and a 1.28" GC9A01 round display (240 × 240, SPI, 7
+pins: VCC, GND, SCL, SDA, DC, CS and RST; the backlight is always on). The display is soldered with wires to the module,
+with no carrier board. The dongle is always powered over USB.
+
+| Display pin | nRF52840 pin |
+|---|---|
+| SCL / SDA | P0.20 / P0.17 |
+| CS / DC / RST | P0.22 / P0.24 / P1.00 |
+| VCC | Module VCC (3.3 V switched by P0.13) |
+
+**Firmware:**
+- New `bfs9000_dongle` shield (central with two peripherals and ZMK Studio over USB). The left half gets a snippet that
+  turns it into a peripheral; the right half runs the same firmware in both modes. To switch modes, the settings of the
+  halves have to be cleared.
+- Display: battery rings for each half, active layer, Bluetooth profiles and Caps/Num Lock. It also shows the on-screen
+  help of the Vial firmware, in English and Spanish, with an extra font for Ñ, Ç, ¡, ¿ and €. The dongle learns which
+  half is which from the key positions it receives and remembers it.
+- The display thread needs about 3.7 KB of stack and ZMK gives it 3 KB by default. With the default it locked up and the
+  halves did not connect; with 6 KB it works.
+
+**Smooth animation:** at first the rings moved at about 5 frames per second. A demo build that moves the rings by itself
+and shows frame rate and CPU load on screen showed that the bottleneck was the CPU, not the SPI bus (the bus wait was
+0 ms).
+- The cause is in LVGL 9.3.0-dev, the version ZMK uses: `lv_obj_area_is_visible` widens every redraw request to the
+  whole object. The rings cover almost the whole screen, so every animation step redrew about 90 % of it.
+- The firmware works around it without changing LVGL: it updates a ring with redraw requests switched off, and then asks
+  for a redraw of just the piece of arc that changed. A desktop benchmark confirms that no stale pixels are left.
+- The display moved from SPIM2 at 8 MHz to SPIM3 at 32 MHz, with no change to the wiring. On the nRF52840, SPIM3 is the
+  only SPI peripheral that goes above 8 MHz.
+- The image has to stay below 0xAD000: the UF2 bootloader 0.6.0 does not write past that address, which leaves about
+  552 KB for the application. A larger image loses its tail without any error, and the board stays in the bootloader.
+  Building everything for speed (about 600 KB) does not fit, so only the LVGL sources that draw the rings are built with
+  `-O2`. The current image ends at 0xAC100, about 4 KB below the limit.
+
+| Build | Frames per second | Draw time per frame | CPU | Longest frame |
+|---|---|---|---|---|
+| 32 MHz, before the fix | 4.6 | 212 ms | 99 % | 229 ms |
+| 32 MHz, with the fix (current) | 24.1 | 37 ms | 85 % | 177 ms |
+
+The longest frames come from a colour change on a whole ring. In normal use that only happens when a battery crosses a
+threshold.
+
+**Bench test (30/12/2026):** both halves connect to the dongle and the display shows their state. Typing through the
+dongle, layers, the help key and ZMK Studio are still to be tested.
+
+![Round display of the USB dongle on the bench, with the halves not connected yet](../media/ble/ble-dongle-round-display.jpg)
+
+A two-part 3D-printed stand holds the display at about 65° with the USB-C at the back and the antenna at the front, away
+from metal. Its fit has not been checked yet.
+
+## 9) To do
 
 - [ ] ZMK firmware (tested on the bench, not published yet):
   - done: board based on `nice_nano_v2`, TCA9555 as GPIO controller for the columns, P0.09/P0.10 as GPIOs
     (`nfct-pins-as-gpios`) and indicator LED per half;
-  - to do: display and trackpad driver without an RDY line;
-  - also done: Bluetooth between the halves, encoder and several keys at once;
-  - to test: Bluetooth to the computer and the Fn layer.
+  - to do: nice!view-style display on the halves and trackpad driver without an RDY line;
+  - also done: Bluetooth between the halves, encoder, several keys at once, full matrix and USB dongle with round display
+    (section 8);
+  - to test: Bluetooth to the computer, the Fn layer and, with the dongle, typing, layers, help and ZMK Studio.
 - [x] Bench tests without a battery or the keyboard (section 7).
-- [ ] Tests on the keyboard (done: F7 column and encoder of the right half over Bluetooth): rest of the matrix, per-key
-  LEDs, trackpad and display.
+- [ ] Tests on the keyboard (done: F7 column and encoder of the right half over Bluetooth, and 115 of the 116 positions
+  of the matrix): left encoder push button, per-key LEDs, trackpad and display.
 - [ ] Battery: supervised first charge (it must stop at 4.2 V), real charge current, module temperature and power from the
   battery alone.
 - [ ] Remaining bench tests:
@@ -246,8 +309,9 @@ only takes power from the cable.
   - Bluetooth range in the final case, with and without the display.
 - [x] Check with real parts that the module clears the expander (with ~5 mm female sockets).
 - [ ] Next revision: leave more room between the module rows and the Pico rows, or document the soldering order.
+- [ ] Dongle: check the fit of the printed stand.
 
-## 9) Lessons
+## 10) Lessons
 
 - Before designing around a module, confirm it can be bought reliably. More pins are not worth it if the part is gone
   tomorrow.
@@ -261,3 +325,7 @@ only takes power from the cable.
 - Clones do not always match the original. Measure the battery line with USB connected before plugging in a battery.
 - An expander on a bus (I2C or SPI) cannot be driven from an interrupt. With ZMK, debouncing must require more than one
   scan so that no extra keys get through.
+- Measure before optimising. The demo with on-screen statistics showed that the slow display was a CPU problem (a library
+  redrawing far more than needed), not the SPI speed.
+- The UF2 bootloader of these modules has a size limit and gives no error when it is exceeded. Check the size of every
+  image before flashing it.

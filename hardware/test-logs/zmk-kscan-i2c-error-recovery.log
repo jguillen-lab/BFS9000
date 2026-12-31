@@ -1,0 +1,142 @@
+# ZMK kscan matrix: recovery after I2C errors (with the fix from zmkfirmware/zmk#3605)
+# Matriz kscan de ZMK: recuperación tras errores de I2C (con el arreglo de zmkfirmware/zmk#3605)
+#
+# Date / Fecha: 2026-12-31
+# Hardware: BFS9000 right half, BFS-ProMicro-BLE v0.1 carrier, SuperMini nRF52840
+#   (nice_nano//zmk), 11 columns on a TCA9555 at 0x20 (i2c1, nordic,nrf-twi, 400 kHz),
+#   6 rows on native GPIOs. Split peripheral connected to a USB dongle central.
+# Firmware: ZMK 603bc3c + fix commit 4437c71, built with the zmk-usb-logging snippet.
+#
+# Test: key at position 30 held, expander SDA pulled to GND with tweezers from
+#   ~48.4 s to ~56.8 s, then released; key released at 57.5 s; positions 49 and 68
+#   pressed afterwards. 26 failed writes (-EIO), scanning kept retrying and recovered.
+# Prueba: tecla de la posición 30 pulsada, SDA del expansor unido a GND con unas pinzas
+#   de ~48,4 s a ~56,8 s y después soltado; tecla soltada a los 57,5 s; después se
+#   pulsan las posiciones 49 y 68. 26 escrituras fallidas (-EIO); el escaneo siguió
+#   reintentando y se recuperó.
+#
+# Raw USB log from the test boot. ANSI colours and empty lines removed. The "[00:0"
+# fragment before 43.5 s is a gap in the USB log output, not an edit.
+# Registro USB sin editar del arranque de la prueba. Se han quitado los colores ANSI y
+# las líneas vacías. El fragmento "[00:0" antes de 43,5 s es un hueco en la salida del
+# registro USB, no una edición.
+#
+[00:00:00.425,170] <dbg> zmk: vddh_init: VDDHDIV5 setup returned 0
+*** Booting Zephyr OS build 10ba6d0cb38b ***
+[00:00:00.431,091] <inf> fs_nvs: 8 Sectors of 4096 bytes
+[00:00:00.431,091] <inf> fs_nvs: alloc wra: 0, f80
+[00:00:00.431,091] <inf> fs_nvs: data wra: 0, b8
+[00:00:00.432,708] <inf> bt_hci_core: HW Platform: Nordic Semiconductor (0x0002)
+[00:00:00.432,739] <inf> bt_hci_core: HW Variant: nRF52x (0x0002)
+[00:00:00.432,769] <inf> bt_hci_core: Firmware: Standard Bluetooth controller (0x00) Version 4.1 Build 0
+[00:00:00.433,044] <inf> bt_hci_core: No ID address. App must call settings_load()
+[00:00:00.433,166] <dbg> zmk: kscan_matrix_init_input_inst: Configured pin 15 on gpio@50000300 for input
+[00:00:00.433,197] <dbg> zmk: kscan_matrix_init_input_inst: Configured pin 13 on gpio@50000300 for input
+[00:00:00.433,258] <dbg> zmk: kscan_matrix_init_input_inst: Configured pin 11 on gpio@50000300 for input
+[00:0[00:00:43.527,313] <dbg> zmk: kscan_matrix_read: Sending event at 1,9 state on
+[00:00:43.527,435] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 1, col: 9, position: 30, pressed: true
+[00:00:43.527,496] <dbg> zmk: split_peripheral_listener: 
+[00:00:43.528,503] <dbg> zmk: vddh_sample_fetch: ADC raw 3017 ~ 4415 mV => 100%
+[00:00:48.450,378] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:48.450,408] <err> zmk: Failed to set output 0 inactive: -5
+[00:00:48.451,232] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:48.451,263] <err> zmk: Failed to set output 4 to 0: -5
+[00:00:49.170,471] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:49.170,501] <err> zmk: Failed to set output 10 inactive: -5
+[00:00:49.170,776] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:49.170,806] <err> zmk: Failed to set output 1 to 0: -5
+[00:00:51.560,882] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:51.560,913] <err> zmk: Failed to set output 0 inactive: -5
+[00:00:51.561,065] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:51.561,065] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.388,916] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.388,916] <err> zmk: Failed to set output 8 inactive: -5
+[00:00:54.427,917] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.427,917] <err> zmk: Failed to set output 0 active: -5
+[00:00:54.437,866] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.437,866] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.709,686] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.709,716] <err> zmk: Failed to set output 0 active: -5
+[00:00:54.709,838] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.709,869] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.724,945] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.724,975] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.736,328] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.736,328] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.750,000] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.750,000] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.769,195] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.769,226] <err> zmk: Failed to set output 6 active: -5
+[00:00:54.769,653] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.769,653] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:54.781,738] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:54.781,768] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:55.281,982] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:55.282,012] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:55.456,695] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:55.456,726] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:56.224,548] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.224,578] <err> zmk: Failed to set output 2 inactive: -5
+[00:00:56.226,470] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.226,470] <err> zmk: Failed to set output 3 to 0: -5
+[00:00:56.259,735] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.259,735] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:56.771,270] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.771,301] <err> zmk: Failed to set output 0 active: -5
+[00:00:56.830,718] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.830,749] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:56.840,118] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.840,118] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:56.840,179] <err> gpio_pca95xx: PCA95XX[0x20]: error writing to register 0x2 (-5)
+[00:00:56.840,179] <err> zmk: Failed to set output 0 to 0: -5
+[00:00:57.489,807] <dbg> zmk: kscan_matrix_read: Sending event at 1,9 state off
+[00:00:57.492,248] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 1, col: 9, position: 30, pressed: false
+[00:00:57.492,248] <dbg> zmk: split_peripheral_listener: 
+[00:01:03.878,204] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state on
+[00:01:03.878,326] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: true
+[00:01:03.878,387] <dbg> zmk: split_peripheral_listener: 
+[00:01:03.975,524] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state off
+[00:01:03.977,813] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: false
+[00:01:03.977,844] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.096,038] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state on
+[00:01:04.096,160] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: true
+[00:01:04.096,221] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.203,155] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state off
+[00:01:04.205,444] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: false
+[00:01:04.205,474] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.357,421] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state on
+[00:01:04.357,543] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: true
+[00:01:04.357,543] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.445,526] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state off
+[00:01:04.447,814] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: false
+[00:01:04.447,845] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.536,712] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state on
+[00:01:04.536,834] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: true
+[00:01:04.536,895] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.608,520] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state off
+[00:01:04.610,809] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: false
+[00:01:04.610,839] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.703,125] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state on
+[00:01:04.703,247] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: true
+[00:01:04.703,308] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.775,543] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state off
+[00:01:04.777,832] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: false
+[00:01:04.777,862] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.846,069] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state on
+[00:01:04.846,191] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: true
+[00:01:04.846,252] <dbg> zmk: split_peripheral_listener: 
+[00:01:04.938,537] <dbg> zmk: kscan_matrix_read: Sending event at 2,9 state off
+[00:01:04.940,826] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 2, col: 9, position: 49, pressed: false
+[00:01:04.940,856] <dbg> zmk: split_peripheral_listener: 
+[00:01:05.006,683] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state on
+[00:01:05.006,805] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: true
+[00:01:05.006,866] <dbg> zmk: split_peripheral_listener: 
+[00:01:05.094,543] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state off
+[00:01:05.096,832] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: false
+[00:01:05.096,862] <dbg> zmk: split_peripheral_listener: 
+[00:01:05.169,128] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state on
+[00:01:05.169,250] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: true
+[00:01:05.169,281] <dbg> zmk: split_peripheral_listener: 
+[00:01:05.275,909] <dbg> zmk: kscan_matrix_read: Sending event at 3,9 state off
+[00:01:05.278,198] <dbg> zmk: zmk_physical_layouts_kscan_process_msgq: Row: 3, col: 9, position: 68, pressed: false
+[00:01:05.278,228] <dbg> zmk: split_peripheral_listener: 

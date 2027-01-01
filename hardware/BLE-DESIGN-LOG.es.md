@@ -296,12 +296,47 @@ ese defecto, la mitad dormida gastaría unos 10–20 µA (estimación).
 
 Hay dos arreglos:
 - **Hardware:** cambiar la resistencia (0201) por una de 1–10 MΩ, o quitarla. Así el VCC se puede seguir cortando.
-  Todavía no se ha hecho.
+  Se quitó en el módulo derecho (ver más abajo).
 - **Firmware:** no cortar el VCC al dormir (`CONFIG_ZMK_EXT_POWER=n` y P0.13 fijo a nivel alto con un gpio-hog). Así
   se queda en 0,16 mA. Solo vale en una mitad sin LED: el VCC enciende, a través del deslizante, el interruptor de carga
   de los LED, y con el VCC encendido los 62 SK6803 seguirían alimentados con la mitad dormida.
   No hay que dejar P0.13 en alta impedancia: la resistencia lo subiría a la tensión de la batería, por encima del
   máximo del nRF52840 (VDD + 0,3 V).
+
+**Resistencia quitada (01/01/2027):** la resistencia es una 0201 situada justo encima de la patilla CE del regulador,
+hacia el USB, como en la [reconstrucción en KiCad](https://github.com/sasodoma/nrf52840-promicro). La resistencia de al lado, junto al LED verde, mide 1 kΩ y no es
+la del defecto. Se quitó con el soldador, sin poner otra en su lugar: con ZMK en marcha, P0.13 siempre tiene un nivel
+fijo, y solo queda sin fijar mientras el módulo arranca.
+
+| Dormida | Con la resistencia | Sin la resistencia |
+|---|---|---|
+| VCC sin cortar | 0,16 mA | 0,09 mA |
+| VCC cortado (firmware normal) | 0,76 mA | **0,047 mA** (escala de 2 mA) |
+
+Con el VCC cortado, el consumo dormida baja unas 16 veces. El firmware normal de ZMK vuelve a servir tal cual, también
+en una mitad con LED. Con una celda de 3200 mAh, 47 µA serían años de reposo en teoría; en la práctica manda la
+autodescarga de la batería. Lo que queda está algo por encima de los 4–20 µA de un clon sin defectos. Podría venir del
+diodo W5 del módulo, que en algunos lotes fuga unos 60 µA según la misma reconstrucción, más el expansor y su
+regulador. No se ha investigado.
+
+![Módulo SuperMini de la mitad derecha, ya sin la resistencia de pull-up](../media/ble/ble-supermini-pullup-removed.jpg)
+
+**Los módulos:** los SuperMini de EC Buying costaron 6 € los dos (3 € cada uno), frente a los ~21–25 $ de un
+nice!nano original. Hay dos unidades con la misma PCB y cada pieza en el mismo sitio, pero con piezas de lotes
+distintos:
+
+| Pieza | Módulo de la mitad derecha | Módulo sin montar |
+|---|---|---|
+| nRF52840 (año y semana de fabricación) | 2027LD | 2109XI |
+| Regulador del VCC | sin marca visible | 12UL |
+| Componente grande de la izquierda | 3Y245 | DA330C |
+
+Los fabricantes de estos clones montan lo que tienen en cada remesa. Por eso dos módulos iguales pueden consumir
+distinto, y hay que comprobar cada unidad. La segunda unidad, todavía sin pines, no se ha medido; por ser el mismo diseño
+es probable que tenga el mismo defecto.
+
+Para el teclado de uso diario se usarán nice!nano originales. Estos clones irán montados en un teclado con la PCB
+versión 0.2.
 
 ## 8) Dongle USB con pantalla redonda (diciembre de 2026)
 
@@ -375,8 +410,8 @@ metal. Todavía no se ha comprobado cómo encaja.
   posiciones de la matriz): pulsador del encoder izquierdo, LED de las teclas, trackpad y pantalla.
 - [ ] Batería (hecho: la carga para por debajo de 4,2 V, apartado 7): corriente de carga real con la celda por debajo de
   ~3,9 V, temperatura del módulo, exactitud del nivel en el dongle y carga con el cargador del Pixel.
-- [ ] Consumo dormida (medido en la mitad derecha, apartado 7): quitar la resistencia de 5,5 kΩ del módulo y volver a
-  medir, medir igual los demás módulos y, si hace falta, desconectar el encoder al dormir.
+- [ ] Consumo dormida (hecho en la mitad derecha: de 0,76 a 0,047 mA quitando la resistencia de 5,5 kΩ, apartado 7):
+  medir y arreglar igual los demás módulos y, si hace falta, desconectar el encoder al dormir.
 - [ ] Resto de pruebas de banco:
   - margen de nivel alto de las filas con la batería al mínimo (salida del expansor menos la caída del diodo);
   - brillo del LED bajo la tapa;

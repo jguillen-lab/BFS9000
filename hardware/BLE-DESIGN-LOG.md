@@ -285,12 +285,46 @@ drives P0.13 to 0 V and 4.15 V / 5.5 kΩ ≈ 0.75 mA flows through the resistor.
 (estimate).
 
 There are two fixes:
-- **Hardware:** replace the resistor (0201) with a 1–10 MΩ one, or remove it. VCC can then still be cut. Not done yet.
+- **Hardware:** replace the resistor (0201) with a 1–10 MΩ one, or remove it. VCC can then still be cut. Removed on
+  the right module (see below).
 - **Firmware:** do not cut VCC while asleep (`CONFIG_ZMK_EXT_POWER=n` and P0.13 held high with a gpio-hog). This leaves
   0.16 mA. It only works on a half without per-key LEDs: through the slide switch, VCC turns on the LED load switch, so
   with VCC on the 62 SK6803 would stay powered while the half sleeps.
   P0.13 must not be left floating: the resistor would pull it up to the battery voltage, above the nRF52840 maximum
   (VDD + 0.3 V).
+
+**Resistor removed (01/01/2027):** the resistor is an 0201 right above the regulator's CE pin, towards the USB connector,
+as in the [KiCad reconstruction](https://github.com/sasodoma/nrf52840-promicro). The resistor next to it, beside the green LED, measures 1 kΩ and is not the faulty
+one. It was removed with the soldering iron, with nothing fitted in its place: while ZMK runs, P0.13 is always driven,
+and it is only left undriven while the module boots.
+
+| Asleep | With the resistor | Without the resistor |
+|---|---|---|
+| VCC left on | 0.16 mA | 0.09 mA |
+| VCC cut (normal firmware) | 0.76 mA | **0.047 mA** (2 mA range) |
+
+With VCC cut, the sleep current drops about 16 times. The normal ZMK firmware works as is again, also on a half with
+per-key LEDs. With a 3200 mAh cell, 47 µA would mean years of standby in theory; in practice the battery's
+self-discharge dominates. What is left is still somewhat above the 4–20 µA of a fault-free clone. It could come from the
+module's W5 diode, which leaks about 60 µA in some batches according to the same reconstruction, plus the expander and
+its regulator. It has not been investigated.
+
+![SuperMini module of the right half, with the pull-up resistor removed](../media/ble/ble-supermini-pullup-removed.jpg)
+
+**The modules:** the EC Buying SuperMini boards cost 6 € for two (3 € each), against ~21–25 $ for a genuine nice!nano.
+There are two units with the same PCB and every part in the same place, but with parts from different batches:
+
+| Part | Right-half module | Unmounted module |
+|---|---|---|
+| nRF52840 (year and week of manufacture) | 2027LD | 2109XI |
+| VCC regulator | no visible marking | 12UL |
+| Large part on the left | 3Y245 | DA330C |
+
+The makers of these clones fit whatever they have in each run. So two identical-looking modules can draw different
+currents, and every unit has to be checked. The second unit, still without header pins, has not been measured; being
+the same design, it probably has the same fault.
+
+The everyday keyboard will use genuine nice!nano boards. These clones will go on a keyboard with the version 0.2 PCB.
 
 ## 8) USB dongle with a round display (December 2026)
 
@@ -363,8 +397,8 @@ from metal. Its fit has not been checked yet.
   of the matrix): left encoder push button, per-key LEDs, trackpad and display.
 - [ ] Battery (done: charging stops below 4.2 V, section 7): real charge current with the cell below ~3.9 V, module
   temperature, accuracy of the level shown on the dongle and charging from the Pixel charger.
-- [ ] Sleep current (measured on the right half, section 7): remove the module's 5.5 kΩ resistor and measure again,
-  check the other modules the same way and, if needed, disconnect the encoder while asleep.
+- [ ] Sleep current (done on the right half: from 0.76 to 0.047 mA by removing the 5.5 kΩ resistor, section 7): check
+  and fix the other modules the same way and, if needed, disconnect the encoder while asleep.
 - [ ] Remaining bench tests:
   - row high-level margin at minimum battery (expander output minus the diode drop);
   - indicator brightness under the cover;

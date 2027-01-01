@@ -5,7 +5,7 @@
 This document records the process of turning the BFS9000 into a wireless keyboard (Bluetooth, ZMK firmware): the
 options studied, the ones dropped and why, and the current status. It will be extended as the project moves on.
 
-**Status (2026-12-30):** `BFS-ProMicro-BLE` v0.1 boards manufactured and bench tested. The ZMK firmware works on the
+**Status (2027-01-01):** `BFS-ProMicro-BLE` v0.1 boards manufactured and bench tested. The ZMK firmware works on the
 right-half PCB over Bluetooth, and also with an optional USB dongle with a round display (section 8). The firmware is not
 published yet.
 
@@ -187,7 +187,8 @@ With USB and no battery, B+ read 4.15 V before bridging the pads and reads 4.33�
 reads 0.00 V AC). This is probably normal without a battery: the datasheet of this type of charger warns about output ripple
 with no battery, and [another guide to these clones](https://www.beachyuk.com/blog/connecting-and-testing-promicro-nrf52840-clones)
 expects 4.3–4.8 V on B+, dropping to 4.2 V or less once a battery is connected. No reports were found that link the increase
-to the jumper, so its effect is not ruled out. The 4.2 V limit still has to be confirmed with a protected cell.
+to the jumper, so its effect is not ruled out. With a protected cell, the charger stops below 4.2 V (see "First charge
+with a battery" below).
 
 **ZMK test:** the same module, again over USB and without a battery, running the ZMK firmware for the left half (ZMK on
 Zephyr 4.1). That firmware is not published yet.
@@ -229,6 +230,31 @@ only takes power from the cable.
 off the 116 positions of the keymap. Pressing each switch position with tweezers, 115 of the 116 arrived. The missing one
 is the left encoder push button, which was not soldered yet. The few repeated presses came from the tweezers, not from the
 matrix.
+
+**I2C bug in the ZMK matrix driver (31/12/2026):** found by chance while trying to enter the bootloader by bridging RST and
+GND on the wrong side of the module: SDA and GND sit in the same position on the other side. With a key held, shorting SDA
+to GND left the half unresponsive, with the key repeating endlessly until a reset. The cause is in `kscan_gpio_matrix.c`:
+when a write to the expander fails, the scan ends without being rescheduled and without re-enabling the interrupts. The
+fix, sent to ZMK as [zmkfirmware/zmk#3605](https://github.com/zmkfirmware/zmk/pull/3605) and awaiting review, retries the scan after an error and no longer touches
+the columns from the interrupt. Tested on the right half: with SDA shorted to GND there were 26 failed writes in about 8 s,
+the key was released on its own once the short was removed and the next keys arrived correctly. Full log:
+[zmk-kscan-i2c-error-recovery.log](test-logs/zmk-kscan-i2c-error-recovery.log).
+
+**First charge with a battery (01/01/2027):** a Panasonic NCR18650B (MH12383, 3200 mAh) with its protection board,
+connected to B+/B- of the module with the charge jumper bridged. The cell had been charged the day before with a LiitoKala
+charger, so this test checks the end of charge, not the current.
+
+| Test | Result |
+|---|---|
+| Resting voltage before charging | 4.16 V (an identical unprotected cell, charged at the same time: 4.15 V) |
+| Voltage while charging | 4.19 V |
+| End of charge | The blue LED turns off after ~30 minutes, leaving the cell at 4.17 V. The charger never goes above 4.2 V |
+| Battery level on the dongle | 89 % while charging (4.19 V on the multimeter) and 93 % once finished. ZMK maps voltage to percentage with a straight line from 3.45 V (0 %) to 4.2 V (100 %): 4.19 V would be 99 %, so the internal reading seems about 50–80 mV low. Still to be confirmed by measuring with the multimeter at the same time, and with a lower battery |
+| USB power | Charges from the PC's USB port, from a powered hub and from another charger. It does not charge from the original Google Pixel 9 Pro XL charger |
+
+Why it does not charge from the Pixel charger has not been checked. A USB-C charger only supplies 5 V when the other end has
+resistors on the CC lines; if this clone lacks them, it would not charge from any C-to-C charger and cable. That charger
+should be tried with another cable, and another C-to-C cable with another charger.
 
 ## 8) USB dongle with a round display (December 2026)
 
@@ -294,12 +320,14 @@ from metal. Its fit has not been checked yet.
   - to do: nice!view-style display on the halves and trackpad driver without an RDY line;
   - also done: Bluetooth between the halves, encoder, several keys at once, full matrix and USB dongle with round display
     (section 8);
-  - to test: Bluetooth to the computer, the Fn layer and, with the dongle, typing, layers, help and ZMK Studio.
+  - to test: Bluetooth to the computer, the Fn layer and, with the dongle, typing, layers, help and ZMK Studio;
+  - sent to ZMK: fix for the matrix driver I2C bug ([zmkfirmware/zmk#3605](https://github.com/zmkfirmware/zmk/pull/3605), section 7).
 - [x] Bench tests without a battery or the keyboard (section 7).
 - [ ] Tests on the keyboard (done: F7 column and encoder of the right half over Bluetooth, and 115 of the 116 positions
   of the matrix): left encoder push button, per-key LEDs, trackpad and display.
-- [ ] Battery: supervised first charge (it must stop at 4.2 V), real charge current, module temperature and power from the
-  battery alone.
+- [ ] Battery (done: charging stops below 4.2 V, section 7): real charge current with the cell below ~3.9 V, module
+  temperature, power from the battery alone, accuracy of the level shown on the dongle and charging from the Pixel
+  charger.
 - [ ] Remaining bench tests:
   - wake-up with the module VCC switched off;
   - row high-level margin at minimum battery (expander output minus the diode drop);

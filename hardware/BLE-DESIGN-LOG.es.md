@@ -6,7 +6,7 @@ Este documento recoge el proceso para convertir el BFS9000 en un teclado inalám
 opciones que se han estudiado, las que se han descartado y por qué, y el estado actual. Se irá ampliando a medida que
 avance el proyecto.
 
-**Estado (30/12/2026):** placas `BFS-ProMicro-BLE` v0.1 fabricadas y probadas en el banco. El firmware ZMK funciona en
+**Estado (01/01/2027):** placas `BFS-ProMicro-BLE` v0.1 fabricadas y probadas en el banco. El firmware ZMK funciona en
 la PCB de la mitad derecha por Bluetooth y también con un dongle USB opcional con pantalla redonda (apartado 8). El
 firmware todavía no está publicado.
 
@@ -194,7 +194,8 @@ alterna (VCC marca 0,00 V en alterna). Probablemente es normal sin batería: la 
 del rizado a la salida sin batería, y
 [otra guía sobre estos clones](https://www.beachyuk.com/blog/connecting-and-testing-promicro-nrf52840-clones) espera
 4,3–4,8 V en B+, que bajan a 4,2 V o menos al conectar una batería. No se han encontrado casos que relacionen la subida con
-el puente, así que no se descarta su efecto. El límite de 4,2 V está pendiente de confirmar con una celda protegida.
+el puente, así que no se descarta su efecto. Con una celda protegida, el cargador para por debajo de 4,2 V (ver «Primera
+carga con batería», más abajo).
 
 **Prueba con ZMK:** el mismo módulo, también por USB y sin batería, con el firmware ZMK de la mitad izquierda (ZMK sobre
 Zephyr 4.1). Ese firmware todavía no está publicado.
@@ -238,6 +239,31 @@ toma la alimentación.
 pequeño script iba tachando las 116 posiciones del keymap. Pulsando cada posición con unas pinzas llegaron 115 de las 116.
 La que falta es el pulsador del encoder izquierdo, que todavía no estaba soldado. Las pocas pulsaciones repetidas eran de
 las pinzas, no de la matriz.
+
+**Fallo de I2C en el driver de matriz de ZMK (31/12/2026):** apareció por casualidad, al intentar entrar en el bootloader
+uniendo RST y GND por el lado equivocado del módulo: en el otro lado, en la misma posición, están SDA y GND. Con una tecla
+pulsada, al unir SDA a GND la mitad dejaba de responder y la tecla se repetía sin parar hasta reiniciar. La causa está en
+`kscan_gpio_matrix.c`: cuando falla una escritura en el expansor, el escaneo termina sin volver a programarse y sin
+reactivar las interrupciones. El arreglo, enviado a ZMK en [zmkfirmware/zmk#3605](https://github.com/zmkfirmware/zmk/pull/3605) y pendiente de revisión,
+reintenta el escaneo tras un error y ya no toca las columnas desde la interrupción. Probado en la mitad derecha: con SDA
+unido a GND hubo 26 escrituras fallidas en unos 8 s, la tecla se soltó sola al quitar el cortocircuito y las siguientes llegaron bien.
+Registro completo: [zmk-kscan-i2c-error-recovery.log](test-logs/zmk-kscan-i2c-error-recovery.log).
+
+**Primera carga con batería (01/01/2027):** una Panasonic NCR18650B (MH12383, 3200 mAh) con su placa de protección,
+conectada a B+/B- del módulo con el puente de carga hecho. La celda venía cargada del día anterior con un cargador
+LiitoKala, así que esta prueba comprueba el final de la carga, no la corriente.
+
+| Prueba | Resultado |
+|---|---|
+| Tensión en reposo antes de cargar | 4,16 V (otra celda igual sin protección, cargada a la vez: 4,15 V) |
+| Tensión durante la carga | 4,19 V |
+| Fin de carga | El LED azul se apaga a los ~30 minutos y la celda queda en 4,17 V. El cargador no pasa de 4,2 V |
+| Nivel de batería en el dongle | 89 % durante la carga (con 4,19 V en el multímetro) y 93 % al terminar. ZMK calcula el porcentaje con una recta entre 3,45 V (0 %) y 4,2 V (100 %): 4,19 V serían un 99 %, así que la medida interna parece ir unos 50–80 mV corta. Falta confirmarlo midiendo a la vez con el multímetro y con la batería más baja |
+| Alimentación por USB | Carga con el USB del PC, con un hub alimentado y con otro cargador. Con el cargador original de un Google Pixel 9 Pro XL no carga |
+
+No se ha comprobado por qué no carga con el cargador del Pixel. Un cargador USB-C solo da 5 V cuando el otro extremo lleva
+resistencias en las líneas CC; si a este clon le faltan, no cargaría con ningún cargador ni cable C a C. Hay que probar ese
+cargador con otro cable y otro cable C a C con otro cargador.
 
 ## 8) Dongle USB con pantalla redonda (diciembre de 2026)
 
@@ -304,12 +330,14 @@ metal. Todavía no se ha comprobado cómo encaja.
   - pendiente: pantalla tipo nice!view en las mitades y driver del trackpad sin línea RDY;
   - hecho también: Bluetooth entre las mitades, encoder, varias teclas a la vez, matriz completa y dongle USB con pantalla
     redonda (apartado 8);
-  - por probar: Bluetooth al ordenador, capa Fn y, con el dongle, escritura, capas, ayuda y ZMK Studio.
+  - por probar: Bluetooth al ordenador, capa Fn y, con el dongle, escritura, capas, ayuda y ZMK Studio;
+  - enviado a ZMK: arreglo del fallo de I2C del driver de matriz ([zmkfirmware/zmk#3605](https://github.com/zmkfirmware/zmk/pull/3605), apartado 7).
 - [x] Pruebas de banco sin batería ni teclado (apartado 7).
 - [ ] Pruebas en el teclado (hecho: columna del F7 y encoder de la mitad derecha por Bluetooth, y 115 de las 116
   posiciones de la matriz): pulsador del encoder izquierdo, LED de las teclas, trackpad y pantalla.
-- [ ] Batería: primera carga vigilada (debe parar en 4,2 V), corriente de carga real, temperatura del módulo y
-  funcionamiento solo con batería.
+- [ ] Batería (hecho: la carga para por debajo de 4,2 V, apartado 7): corriente de carga real con la celda por debajo de
+  ~3,9 V, temperatura del módulo, funcionamiento solo con batería, exactitud del nivel en el dongle y carga con el
+  cargador del Pixel.
 - [ ] Resto de pruebas de banco:
   - despertar con el VCC del módulo cortado;
   - margen de nivel alto de las filas con la batería al mínimo (salida del expansor menos la caída del diodo);

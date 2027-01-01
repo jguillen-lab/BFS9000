@@ -265,6 +265,44 @@ No se ha comprobado por qué no carga con el cargador del Pixel. Un cargador USB
 resistencias en las líneas CC; si a este clon le faltan, no cargaría con ningún cargador ni cable C a C. Hay que probar ese
 cargador con otro cable y otro cable C a C con otro cargador.
 
+**Consumo de la mitad derecha con batería (01/01/2027):** la misma celda, el multímetro en serie con la batería (escala
+de 20 mA, resolución de 0,01 mA) y un firmware de prueba que se duerme al minuto sin actividad. La mitad va conectada al
+dongle.
+
+| Estado | VCC cortado al dormir (lo normal en ZMK) | VCC sin cortar |
+|---|---|---|
+| Despierta y conectada, sin tocar nada | 0,16–0,23 mA | ~0,23 mA |
+| Con una tecla pulsada | 4,9–5,0 mA | sin medir |
+| Dormida | **0,76 mA** | **0,16 mA** |
+
+- **Tecla pulsada:** mientras hay una tecla pulsada, el firmware escanea la matriz cada 5 ms por I2C. Al soltarla vuelve
+  al reposo. Se podría bajar alargando el periodo de escaneo o escribiendo el expansor una sola vez por columna (sin
+  probar).
+- **Encoder:** si se gira con la mitad dormida, el consumo sube a ~1 mA. Cada línea que queda cerrada gasta ~0,25 mA
+  por su pull-up interno (~13 kΩ). Solo importa si el encoder se queda cerrado en reposo. Se evitaría desconectando esos
+  pines al dormir (sin hacer).
+- **Despertar:** la mitad se duerme, se desconecta del dongle y despierta con una tecla.
+
+Dormida tendría que gastar decenas de µA como mucho. Con la mitad dormida, las tensiones eran las esperadas: VCC a 0 V,
+SDA/SCL a 3,29 V, las filas a 0 V, el encoder a 3,3 V y P0.09/P0.06 a 0 V. Por tanto, ni la portadora ni el teclado
+tenían un camino de fuga. La causa está en el módulo, un SuperMini nRF52840 de la tienda EC Buying del que no hay
+esquema del vendedor. El VCC externo sale de un regulador de 5 patas situado bajo el USB, a la izquierda. Entre su
+entrada (la tensión de batería) y su patilla de encendido (CE, unida a P0.13) hay una resistencia de pull-up que
+mide **5,5 kΩ** (5,50 y 5,52 kΩ entre las dos patas, sin alimentación). En el diseño del que salen estos clones es de
+10 MΩ; el valor de 5,6 kΩ es un defecto conocido de algunos lotes
+([wiki de nrfmicro](https://github.com/joric/nrfmicro/wiki/Alternatives#supermini-issue-fixes), [done.land](https://done.land/components/microcontroller/families/nordic/nrf52840/developmentboards/promicroclone/low-poweroperation/), [reconstrucción en KiCad](https://github.com/sasodoma/nrf52840-promicro)). Al cortar el VCC, ZMK pone P0.13 a 0 V, y por
+la resistencia pasan 4,15 V / 5,5 kΩ ≈ 0,75 mA. Con P0.13 a 3,3 V siguen pasando (4,15 − 3,3) V / 5,5 kΩ ≈ 0,15 mA. Sin
+ese defecto, la mitad dormida gastaría unos 10–20 µA (estimación).
+
+Hay dos arreglos:
+- **Hardware:** cambiar la resistencia (0201) por una de 1–10 MΩ, o quitarla. Así el VCC se puede seguir cortando.
+  Todavía no se ha hecho.
+- **Firmware:** no cortar el VCC al dormir (`CONFIG_ZMK_EXT_POWER=n` y P0.13 fijo a nivel alto con un gpio-hog). Así
+  se queda en 0,16 mA. Solo vale en una mitad sin LED: el VCC enciende, a través del deslizante, el interruptor de carga
+  de los LED, y con el VCC encendido los 62 SK6803 seguirían alimentados con la mitad dormida.
+  No hay que dejar P0.13 en alta impedancia: la resistencia lo subiría a la tensión de la batería, por encima del
+  máximo del nRF52840 (VDD + 0,3 V).
+
 ## 8) Dongle USB con pantalla redonda (diciembre de 2026)
 
 ZMK puede usar un tercer dispositivo como central: un dongle USB que se queda conectado al ordenador, mientras las dos
@@ -336,12 +374,11 @@ metal. Todavía no se ha comprobado cómo encaja.
 - [ ] Pruebas en el teclado (hecho: columna del F7 y encoder de la mitad derecha por Bluetooth, y 115 de las 116
   posiciones de la matriz): pulsador del encoder izquierdo, LED de las teclas, trackpad y pantalla.
 - [ ] Batería (hecho: la carga para por debajo de 4,2 V, apartado 7): corriente de carga real con la celda por debajo de
-  ~3,9 V, temperatura del módulo, funcionamiento solo con batería, exactitud del nivel en el dongle y carga con el
-  cargador del Pixel.
+  ~3,9 V, temperatura del módulo, exactitud del nivel en el dongle y carga con el cargador del Pixel.
+- [ ] Consumo dormida (medido en la mitad derecha, apartado 7): quitar la resistencia de 5,5 kΩ del módulo y volver a
+  medir, medir igual los demás módulos y, si hace falta, desconectar el encoder al dormir.
 - [ ] Resto de pruebas de banco:
-  - despertar con el VCC del módulo cortado;
   - margen de nivel alto de las filas con la batería al mínimo (salida del expansor menos la caída del diodo);
-  - consumo en reposo;
   - brillo del LED bajo la tapa;
   - LED de las teclas por debajo de 3,7 V (el SK6803 está especificado de 3,7 a 5,5 V);
   - alcance Bluetooth con la caja definitiva, con y sin pantalla.
@@ -369,3 +406,6 @@ metal. Todavía no se ha comprobado cómo encaja.
   librería que redibujaba mucho más de lo necesario), no de velocidad del SPI.
 - El bootloader UF2 de estos módulos tiene un límite de tamaño y no avisa cuando se pasa. Hay que comprobar el tamaño de
   cada imagen antes de grabarla.
+- Cada clon hay que medirlo dormido y con batería: con USB no se duerme, y un defecto del módulo puede multiplicar el
+  consumo por 40. En estos SuperMini basta medir la resistencia entre la entrada y la patilla CE del regulador del VCC:
+  tiene que dar 1 MΩ o más.

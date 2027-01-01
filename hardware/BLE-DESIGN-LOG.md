@@ -256,6 +256,42 @@ Why it does not charge from the Pixel charger has not been checked. A USB-C char
 resistors on the CC lines; if this clone lacks them, it would not charge from any C-to-C charger and cable. That charger
 should be tried with another cable, and another C-to-C cable with another charger.
 
+**Current draw of the right half on battery (01/01/2027):** the same cell, the multimeter in series with the battery
+(20 mA range, 0.01 mA resolution) and a test firmware that sleeps after one minute without activity. The half is
+connected to the dongle.
+
+| State | VCC cut while asleep (ZMK default) | VCC left on |
+|---|---|---|
+| Awake and connected, idle | 0.16–0.23 mA | ~0.23 mA |
+| With a key held | 4.9–5.0 mA | not measured |
+| Asleep | **0.76 mA** | **0.16 mA** |
+
+- **Key held:** while a key is held, the firmware scans the matrix every 5 ms over I2C. When it is released it goes back
+  to idle. This could be reduced with a longer scan period or by writing the expander only once per column (not tried).
+- **Encoder:** turning it while the half is asleep raises the current to ~1 mA. Each line left closed draws ~0.25 mA
+  through its internal pull-up (~13 kΩ). It only matters if the encoder rests closed. Disconnecting those pins while
+  asleep would avoid it (not done).
+- **Wake-up:** the half goes to sleep, disconnects from the dongle and wakes up with a key.
+
+Asleep it should draw a few tens of µA at most. With the half asleep, the voltages were as expected: VCC at 0 V,
+SDA/SCL at 3.29 V, the rows at 0 V, the encoder at 3.3 V and P0.09/P0.06 at 0 V. So neither the carrier nor the
+keyboard had a leakage path. The cause is in the module, a SuperMini nRF52840 from the EC Buying store, with no
+schematic from the seller. The external VCC comes from a 5-pin regulator below the USB connector, on the left. Between
+its input (the battery voltage) and its enable pin (CE, tied to P0.13) there is a pull-up resistor that measures
+**5.5 kΩ** (5.50 and 5.52 kΩ across the two pins, unpowered). The design these clones come from uses 10 MΩ; 5.6 kΩ is a
+known fault of some batches ([nrfmicro wiki](https://github.com/joric/nrfmicro/wiki/Alternatives#supermini-issue-fixes), [done.land](https://done.land/components/microcontroller/families/nordic/nrf52840/developmentboards/promicroclone/low-poweroperation/), [KiCad reconstruction](https://github.com/sasodoma/nrf52840-promicro)). When VCC is cut, ZMK
+drives P0.13 to 0 V and 4.15 V / 5.5 kΩ ≈ 0.75 mA flows through the resistor. With P0.13 at 3.3 V,
+(4.15 − 3.3) V / 5.5 kΩ ≈ 0.15 mA still flows. Without this fault, the sleeping half would draw about 10–20 µA
+(estimate).
+
+There are two fixes:
+- **Hardware:** replace the resistor (0201) with a 1–10 MΩ one, or remove it. VCC can then still be cut. Not done yet.
+- **Firmware:** do not cut VCC while asleep (`CONFIG_ZMK_EXT_POWER=n` and P0.13 held high with a gpio-hog). This leaves
+  0.16 mA. It only works on a half without per-key LEDs: through the slide switch, VCC turns on the LED load switch, so
+  with VCC on the 62 SK6803 would stay powered while the half sleeps.
+  P0.13 must not be left floating: the resistor would pull it up to the battery voltage, above the nRF52840 maximum
+  (VDD + 0.3 V).
+
 ## 8) USB dongle with a round display (December 2026)
 
 ZMK can use a third device as the central: a USB dongle that stays connected to the computer, while both halves become
@@ -326,12 +362,11 @@ from metal. Its fit has not been checked yet.
 - [ ] Tests on the keyboard (done: F7 column and encoder of the right half over Bluetooth, and 115 of the 116 positions
   of the matrix): left encoder push button, per-key LEDs, trackpad and display.
 - [ ] Battery (done: charging stops below 4.2 V, section 7): real charge current with the cell below ~3.9 V, module
-  temperature, power from the battery alone, accuracy of the level shown on the dongle and charging from the Pixel
-  charger.
+  temperature, accuracy of the level shown on the dongle and charging from the Pixel charger.
+- [ ] Sleep current (measured on the right half, section 7): remove the module's 5.5 kΩ resistor and measure again,
+  check the other modules the same way and, if needed, disconnect the encoder while asleep.
 - [ ] Remaining bench tests:
-  - wake-up with the module VCC switched off;
   - row high-level margin at minimum battery (expander output minus the diode drop);
-  - sleep current;
   - indicator brightness under the cover;
   - per-key LEDs below 3.7 V (the SK6803 is specified from 3.7 to 5.5 V);
   - Bluetooth range in the final case, with and without the display.
@@ -357,3 +392,6 @@ from metal. Its fit has not been checked yet.
   redrawing far more than needed), not the SPI speed.
 - The UF2 bootloader of these modules has a size limit and gives no error when it is exceeded. Check the size of every
   image before flashing it.
+- Measure every clone asleep and on battery: it never sleeps on USB, and a module fault can multiply the current by 40.
+  On these SuperMini boards it is enough to measure the resistance between the input and the CE pin of the VCC
+  regulator: it must read 1 MΩ or more.

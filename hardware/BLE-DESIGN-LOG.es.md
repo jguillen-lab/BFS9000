@@ -319,7 +319,7 @@ autodescarga de la batería. Lo que queda está algo por encima de los 4–20 µ
 diodo W5 del módulo, que en algunos lotes fuga unos 60 µA según la misma reconstrucción, más el expansor y su
 regulador. No se ha investigado.
 
-![Módulo SuperMini de la mitad derecha, ya sin la resistencia de pull-up](../media/ble/ble-supermini-pullup-removed.jpg)
+![Módulos SuperMini nRF52840 de EC Buying: a la izquierda, uno sin montar con la resistencia de pull-up (en el círculo); a la derecha, el de la mitad derecha ya sin ella](../media/ble/ble-supermini-pullup-removed.es.jpg)
 
 **Los módulos:** los SuperMini de EC Buying costaron 6 € los dos (3 € cada uno), frente a los ~21–25 $ de un
 nice!nano original. Hay dos unidades con la misma PCB y cada pieza en el mismo sitio, pero con piezas de lotes

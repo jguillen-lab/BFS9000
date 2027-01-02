@@ -13,15 +13,19 @@ The current stable hardware revision is **0.4**.
 ```text
 hardware/
 ├── BFS9000/              KiCad source files for the main PCB
+├── BFS-ProMicro-BLE/     KiCad source files for the BLE controller carrier (BFS9000 Air)
 ├── production/           Manufacturing-ready files
-│   └── rev0.4/
-│       ├── pcb/          Main PCB Gerbers and drill files
-│       └── plates/       Optional switch and bottom plate files
+│   ├── rev0.4/
+│   │   ├── pcb/          Main PCB Gerbers and drill files
+│   │   └── plates/       Optional switch and bottom plate files
+│   └── BFS-ProMicro-BLE-v0.1/   BLE carrier Gerbers, BOM and CPL
 └── enclosures/           Case, enclosure and laser-cutting files
     └── rev0.4/
 ```
 
 The `BFS9000/` directory contains the editable KiCad project files.
+
+The `BFS-ProMicro-BLE/` directory contains the carrier board for the wireless version, **BFS9000 Air**. It plugs into the Pico socket of the main PCB. See its [README](BFS-ProMicro-BLE/README.md) and the [BLE design log](BLE-DESIGN-LOG.md).
 
 The `production/` directory contains files intended to be sent directly to a PCB manufacturer.
 

@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "BFS-ProMicro-BLE")(type "KiCad")(uri "${KIPRJMOD}/BFS-ProMicro-BLE.kicad_sym")(options "")(descr "Custom symbols of the carrier"))
+)

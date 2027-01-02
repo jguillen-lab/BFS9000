@@ -99,3 +99,10 @@ desktop.ini
 # Firmware binaries (published as GitHub Releases)
 /firmware/**/*.uf2
 /firmware/**/*.elf
+
+# BFS-ProMicro-BLE: preview images, schematic PDF and the BOM/CPL sent to JLCPCB are published on purpose
+!hardware/BFS-ProMicro-BLE/doc/schematic.pdf
+!hardware/BFS-ProMicro-BLE/doc/carrier-*.png
+!hardware/BFS-ProMicro-BLE/doc/logo-bfs9000-ble.png
+!hardware/production/BFS-ProMicro-BLE-*/BFS-ProMicro-BLE-BOM.csv
+!hardware/production/BFS-ProMicro-BLE-*/BFS-ProMicro-BLE-CPL.csv

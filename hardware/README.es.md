@@ -13,15 +13,19 @@ La revisión estable actual de hardware es la **0.4**.
 ```text
 hardware/
 ├── BFS9000/              Ficheros fuente KiCad de la PCB principal
+├── BFS-ProMicro-BLE/     Ficheros fuente KiCad de la portadora del controlador BLE (BFS9000 Air)
 ├── production/           Ficheros listos para fabricación
-│   └── rev0.4/
-│       ├── pcb/          Gerbers y taladros de la PCB principal
-│       └── plates/       Ficheros de switch plate y bottom plate opcionales
+│   ├── rev0.4/
+│   │   ├── pcb/          Gerbers y taladros de la PCB principal
+│   │   └── plates/       Ficheros de switch plate y bottom plate opcionales
+│   └── BFS-ProMicro-BLE-v0.1/   Gerbers, BOM y CPL de la portadora BLE
 └── enclosures/           Ficheros de carcasa y corte láser/CNC
     └── rev0.4/
 ```
 
 La carpeta `BFS9000/` contiene el proyecto KiCad editable.
+
+La carpeta `BFS-ProMicro-BLE/` contiene la portadora de la versión inalámbrica, **BFS9000 Air**. Se enchufa en el zócalo Pico de la PCB principal. Ver su [README](BFS-ProMicro-BLE/README.es.md) y el [diario de diseño BLE](BLE-DESIGN-LOG.es.md).
 
 La carpeta `production/` contiene ficheros pensados para enviarse directamente a fabricar.
 

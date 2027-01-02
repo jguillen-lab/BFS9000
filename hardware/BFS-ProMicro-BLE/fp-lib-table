@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "BFS-ProMicro-BLE")(type "KiCad")(uri "${KIPRJMOD}/BFS-ProMicro-BLE.pretty")(options "")(descr "Custom footprints of the carrier"))
+)

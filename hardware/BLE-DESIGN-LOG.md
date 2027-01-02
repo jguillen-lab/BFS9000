@@ -309,7 +309,7 @@ self-discharge dominates. What is left is still somewhat above the 4–20 µA of
 module's W5 diode, which leaks about 60 µA in some batches according to the same reconstruction, plus the expander and
 its regulator. It has not been investigated.
 
-![SuperMini module of the right half, with the pull-up resistor removed](../media/ble/ble-supermini-pullup-removed.jpg)
+![EC Buying SuperMini nRF52840 modules: on the left, an unmounted one with the pull-up resistor (circled); on the right, the right-half one with it removed](../media/ble/ble-supermini-pullup-removed.jpg)
 
 **The modules:** the EC Buying SuperMini boards cost 6 € for two (3 € each), against ~21–25 $ for a genuine nice!nano.
 There are two units with the same PCB and every part in the same place, but with parts from different batches:

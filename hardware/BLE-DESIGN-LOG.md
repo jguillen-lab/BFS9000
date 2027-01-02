@@ -1,9 +1,13 @@
-# Wireless BFS9000: BLE controller design log
+# BFS9000 Air (ᛒFS9000): BLE controller design log
 
 > 🇪🇸 **¿Prefieres leer esto en español?** → [BLE-DESIGN-LOG.es.md](BLE-DESIGN-LOG.es.md)
 
 This document records the process of turning the BFS9000 into a wireless keyboard (Bluetooth, ZMK firmware): the
 options studied, the ones dropped and why, and the current status. It will be extended as the project moves on.
+
+The wireless version is called **BFS9000 Air**, nicknamed **ᛒFS9000**. The first letter is the Berkanan rune (ᛒ), which
+is both the B of BFS and half of the Bluetooth logo. That logo joins two runes, and Unicode has no character of its own
+for it. In the firmware, the Bluetooth name is `BFS9000 Air`.
 
 **Status (2027-01-01):** `BFS-ProMicro-BLE` v0.1 boards manufactured and bench tested. The ZMK firmware works on the
 right-half PCB over Bluetooth, and also with an optional USB dongle with a round display (section 8). The firmware is not

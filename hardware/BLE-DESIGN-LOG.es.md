@@ -1,10 +1,14 @@
-# BFS9000 inalámbrico: diario de diseño del controlador BLE
+# BFS9000 Air (ᛒFS9000): diario de diseño del controlador BLE
 
 > 🇬🇧 **Prefer to read this in English?** → [BLE-DESIGN-LOG.md](BLE-DESIGN-LOG.md)
 
 Este documento recoge el proceso para convertir el BFS9000 en un teclado inalámbrico (Bluetooth, firmware ZMK): las
 opciones que se han estudiado, las que se han descartado y por qué, y el estado actual. Se irá ampliando a medida que
 avance el proyecto.
+
+La versión inalámbrica se llama **BFS9000 Air**, con el apodo **ᛒFS9000**. La primera letra es la runa Berkanan (ᛒ),
+que es la B de BFS y la mitad del logo de Bluetooth. Ese logo une dos runas, y Unicode no tiene un carácter propio para
+él. En el firmware, el nombre Bluetooth es `BFS9000 Air`.
 
 **Estado (01/01/2027):** placas `BFS-ProMicro-BLE` v0.1 fabricadas y probadas en el banco. El firmware ZMK funciona en
 la PCB de la mitad derecha por Bluetooth y también con un dongle USB opcional con pantalla redonda (apartado 8). El

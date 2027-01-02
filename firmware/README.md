@@ -2,7 +2,7 @@
 
 > 🇪🇸 **¿Prefieres leer esto en español?** → [README.es.md](README.es.md)
 
-QMK firmware for the **BFS9000** keyboard, with a Vial keymap (the main one) and a VIA keymap.
+QMK firmware for the **BFS9000** keyboard, with a Vial keymap (the main one) and a VIA keymap. It also includes the version submitted to the official QMK repository.
 
 This directory contains the firmware source tree. Compiled firmware ready to flash on the RP2040 controller is published as **GitHub Releases**.
 
@@ -30,6 +30,19 @@ firmware/
 ├── README.md
 ├── README.es.md
 ├── jguillen.vil
+├── qmk/
+│   └── keyboards/
+│       └── jguillen_lab/
+│           └── bfs9000/
+│               ├── bfs9000.c
+│               ├── config.h
+│               ├── halconf.h
+│               ├── keyboard.json
+│               ├── mcuconf.h
+│               ├── readme.md
+│               └── keymaps/
+│                   └── default/
+│                       └── keymap.c
 ├── vial-qmk/
 │   └── keyboards/
 │       └── jguillen_lab/
@@ -120,6 +133,18 @@ Contains the experimental VIA firmware, built with [QMK](https://github.com/qmk/
 
 The two folders are kept separately: a change in `vial-qmk/` does not reach `via/`, or the other way round.
 
+### `qmk/`
+
+Contains the keyboard definition submitted to the official [QMK](https://github.com/qmk/qmk_firmware) repository, with its `default` keymap. It follows the QMK rules for new keyboards, so it has no Vial, VIA, tap dances, macros, combos or trackpad support.
+
+Compared with `vial-qmk/`:
+
+- The `default` keymap follows the Vial layout with plain keys instead of tap dances and macros. The outer keys are set to media, volume and app keys, and `=`, `]` and `\` are on the Fn layer.
+- The OLEDs show the keyboard status on the master half and the BFS9000 logo on the other. There is no help key.
+- Caps Lock and Num Lock light up their keys in red. QMK drives a single WS2812 chain, so the LEDs on the controllers are not used.
+
+It is kept separately too: a change in `vial-qmk/` does not reach `qmk/`, or the other way round.
+
 ## Build
 
 1. Clone [vial-qmk](https://github.com/vial-kb/vial-qmk) and set up the QMK build environment.
@@ -163,6 +188,20 @@ make jguillen_lab/bfs9000:via QMK_USERSPACE=/path/to/BFS9000/firmware/via/usersp
 ```
 
 Add `BFS_HELP_LANG=es` for the Spanish help texts, as with Vial. The VIA firmware is not attached to the releases yet.
+
+### QMK firmware
+
+1. Clone [QMK](https://github.com/qmk/qmk_firmware) and set up the QMK build environment.
+2. Copy `qmk/keyboards/jguillen_lab/` from this repository into the `keyboards/` directory of your QMK clone. It uses the same keyboard name as `via/`, so copy only one of them.
+3. From the QMK root directory, run:
+
+```bash
+qmk compile -kb jguillen_lab/bfs9000 -km default
+```
+
+The QMK firmware is not attached to the releases.
+
+When you switch from the Vial firmware to this one, clear the EEPROM of each half: hold the Bootmagic key while you plug the USB cable into that half (the key left of `1` on the left half, the key right of `0` on the right half). Otherwise the settings saved by Vial can leave the lighting off.
 
 ## Flashing
 
@@ -288,7 +327,7 @@ This keymap contains the BFS9000 custom behaviour and should be considered the m
 
 ## Notes
 
-* Firmware based on QMK, with Vial and VIA keymaps.
+* Firmware based on QMK, with Vial and VIA keymaps and a plain QMK version.
 * Target controller: RP2040.
 * The TPS65 trackpad is optional: the same firmware works with or without it.
 * Published builds are attached to GitHub Releases as `.uf2` files.
@@ -307,4 +346,4 @@ It can be loaded onto the keyboard using either the **Vial desktop application**
 
 ## License
 
-The BFS9000 firmware (`vial-qmk/` and `via/`) is part of QMK/Vial and is licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`), as stated in the SPDX header of each source file. See [LICENSE](LICENSE).
+The BFS9000 firmware (`vial-qmk/`, `via/` and `qmk/`) is part of QMK/Vial and is licensed under the **GNU General Public License v2.0 or later** (`GPL-2.0-or-later`), as stated in the SPDX header of each source file. See [LICENSE](LICENSE).

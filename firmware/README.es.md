@@ -2,7 +2,7 @@
 
 > 🇬🇧 **Prefer to read this in English?** → [README.md](README.md)
 
-Firmware QMK para el teclado **BFS9000**, con un keymap Vial (el principal) y otro VIA.
+Firmware QMK para el teclado **BFS9000**, con un keymap Vial (el principal) y otro VIA. También incluye la versión enviada al repositorio oficial de QMK.
 
 Este directorio contiene el árbol fuente del firmware. El firmware compilado, listo para flashear en el controlador RP2040, se publica como **GitHub Releases**.
 
@@ -30,6 +30,19 @@ firmware/
 ├── README.md
 ├── README.es.md
 ├── jguillen.vil
+├── qmk/
+│   └── keyboards/
+│       └── jguillen_lab/
+│           └── bfs9000/
+│               ├── bfs9000.c
+│               ├── config.h
+│               ├── halconf.h
+│               ├── keyboard.json
+│               ├── mcuconf.h
+│               ├── readme.md
+│               └── keymaps/
+│                   └── default/
+│                       └── keymap.c
 ├── vial-qmk/
 │   └── keyboards/
 │       └── jguillen_lab/
@@ -120,6 +133,18 @@ Contiene el firmware VIA experimental, compilado con [QMK](https://github.com/qm
 
 Las dos carpetas se mantienen por separado: un cambio en `vial-qmk/` no llega a `via/`, ni al revés.
 
+### `qmk/`
+
+Contiene la definición del teclado enviada al repositorio oficial de [QMK](https://github.com/qmk/qmk_firmware), con su keymap `default`. Sigue las normas de QMK para teclados nuevos, así que no lleva Vial, VIA, tap dance, macros, combos ni soporte para el trackpad.
+
+Frente a `vial-qmk/`:
+
+- El keymap `default` sigue la distribución del keymap Vial con teclas normales en lugar de tap dance y macros. Las teclas exteriores tienen funciones multimedia, de volumen y de aplicaciones, y `=`, `]` y `\` están en la capa Fn.
+- Las OLED muestran el estado del teclado en la mitad maestra y el logo del BFS9000 en la otra. No hay tecla de ayuda.
+- Bloq Mayús y Bloq Num encienden en rojo su propia tecla. QMK maneja una sola cadena WS2812, así que no usa los LED de los controladores.
+
+También se mantiene por separado: un cambio en `vial-qmk/` no llega a `qmk/`, ni al revés.
+
 ## Compilación
 
 1. Clona [vial-qmk](https://github.com/vial-kb/vial-qmk) y prepara el entorno de compilación de QMK.
@@ -163,6 +188,20 @@ make jguillen_lab/bfs9000:via QMK_USERSPACE=/ruta/a/BFS9000/firmware/via/userspa
 ```
 
 Añade `BFS_HELP_LANG=es` para los textos de ayuda en español, igual que con Vial. El firmware VIA todavía no se adjunta a las releases.
+
+### Firmware QMK
+
+1. Clona [QMK](https://github.com/qmk/qmk_firmware) y prepara el entorno de compilación de QMK.
+2. Copia `qmk/keyboards/jguillen_lab/` de este repositorio dentro del directorio `keyboards/` de tu clon de QMK. Usa el mismo nombre de teclado que `via/`, así que copia solo una de las dos.
+3. Desde la raíz de QMK, ejecuta:
+
+```bash
+qmk compile -kb jguillen_lab/bfs9000 -km default
+```
+
+El firmware QMK no se adjunta a las releases.
+
+Al pasar del firmware Vial a este, borra la EEPROM de cada mitad: mantén pulsada la tecla de Bootmagic mientras conectas el cable USB a esa mitad (la tecla a la izquierda del `1` en la mitad izquierda, la tecla a la derecha del `0` en la derecha). Si no, los ajustes que guardó Vial pueden dejar la iluminación apagada.
 
 ## Flasheo
 
@@ -288,7 +327,7 @@ Este keymap contiene el comportamiento personalizado del BFS9000 y debe consider
 
 ## Notas
 
-* Firmware basado en QMK, con keymaps Vial y VIA.
+* Firmware basado en QMK, con keymaps Vial y VIA y una versión QMK sin ellos.
 * Controlador objetivo: RP2040.
 * El trackpad TPS65 es opcional: el mismo firmware funciona con él o sin él.
 * Las builds publicadas se adjuntan a las GitHub Releases como archivos `.uf2`.
@@ -307,4 +346,4 @@ Se puede cargar en el teclado utilizando la **aplicación de escritorio de Vial*
 
 ## Licencia
 
-El firmware del BFS9000 (`vial-qmk/` y `via/`) forma parte de QMK/Vial y se publica bajo la **GNU General Public License v2.0 o posterior** (`GPL-2.0-or-later`), como indica la cabecera SPDX de cada fichero fuente. Consulta [LICENSE](LICENSE) (texto oficial en inglés).
+El firmware del BFS9000 (`vial-qmk/`, `via/` y `qmk/`) forma parte de QMK/Vial y se publica bajo la **GNU General Public License v2.0 o posterior** (`GPL-2.0-or-later`), como indica la cabecera SPDX de cada fichero fuente. Consulta [LICENSE](LICENSE) (texto oficial en inglés).
